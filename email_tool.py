@@ -1,6 +1,4 @@
 import os
-import smtplib
-from email.message import EmailMessage
 
 import requests
 from dotenv import load_dotenv
@@ -11,6 +9,8 @@ import support
 
 load_dotenv()
 
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+
 AGENCY_ENV = {
     "الأمن العام": "AGENCY_INBOX_AMN",
     "الدفاع المدني": "AGENCY_INBOX_CIVIL",
@@ -18,33 +18,19 @@ AGENCY_ENV = {
 }
 
 
-def send_one(to, subject, body):
-    api_key = os.getenv("RESEND_API_KEY")
-    if api_key:
-        resp = requests.post(
-            "https://api.resend.com/emails",
-            headers={"Authorization": "Bearer " + api_key},
-            json={
-                "from": os.getenv("EMAIL_FROM", "onboarding@resend.dev"),
-                "to": [to],
-                "subject": subject,
-                "text": body,
-            },
-            timeout=15,
-        )
-        resp.raise_for_status()
-        return
-
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = os.getenv("SMTP_USER")
-    msg["To"] = to
-    msg.set_content(body)
-    with smtplib.SMTP_SSL(
-        os.getenv("SMTP_HOST"), int(os.getenv("SMTP_PORT")), timeout=15
-    ) as server:
-        server.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASSWORD"))
-        server.send_message(msg)
+def _send_email(to, subject, body):
+    resp = requests.post(
+        BREVO_URL,
+        headers={"api-key": os.getenv("BREVO_API_KEY", ""), "accept": "application/json"},
+        json={
+            "sender": {"name": "Mueen Demo", "email": os.getenv("MAIL_FROM")},
+            "to": [{"email": to}],
+            "subject": subject,
+            "textContent": body,
+        },
+        timeout=15,
+    )
+    resp.raise_for_status()
 
 
 def notify_agency(report_id):
@@ -92,7 +78,7 @@ def notify_agency(report_id):
     names = []
     try:
         for agency, to in targets:
-            send_one(to, f"[تجريبي] بلاغ معين رقم {report_id} - {agency}", body)
+            _send_email(to, f"[تجريبي] بلاغ معين رقم {report_id} - {agency}", body)
             names.append(agency)
     except Exception as e:
         if not names:
@@ -102,7 +88,7 @@ def notify_agency(report_id):
             conn.close()
         log_step(report_id, "send agency alert", "notify_agency",
                  {"sent": bool(names), "agencies": names},
-                 f"email failed: {type(e).__name__}")
+                 f"email failed: {type(e).__name__} {str(e)[:100]}")
         return {"sent": bool(names), "agencies": names,
                 "reason": f"email failed: {type(e).__name__}"}
 
