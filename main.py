@@ -232,6 +232,11 @@ def reporter_message(report_id: int, body: Message, background: BackgroundTasks)
         conn.close()
         raise HTTPException(status_code=429, detail="Too many messages")
     conn.execute(
+        "UPDATE questions SET answer = -1, answered_at = CURRENT_TIMESTAMP "
+        "WHERE report_id = ? AND answer IS NULL",
+        (report_id,),
+    )
+    conn.execute(
         "INSERT INTO messages (report_id, sender, text, kind) VALUES (?, 'reporter', ?, 'free')",
         (report_id, text),
     )

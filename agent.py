@@ -26,6 +26,20 @@ def get_report(report_id):
     return r
 
 
+def classify_case(r):
+    text = r["text"] or r["category"] or ""
+    pred = classifier.predict(text)
+    source = "model"
+    category = r["category"]
+    if category and category != "أخرى" and category in rules.BASE_SEVERITY:
+        pred["type"], pred["unsure"], source = category, False, "reporter category"
+    else:
+        kw = classifier.keyword_type(text)
+        if kw and (kw != pred["type"] or pred["unsure"]):
+            pred["type"], pred["unsure"], source = kw, False, "keywords"
+    return pred, source
+
+
 def case_history(report_id):
     conn = get_connection()
     steps = conn.execute(
@@ -44,6 +58,8 @@ def case_history(report_id):
     for q in qs:
         if q["answer"] is None:
             a = "no answer yet"
+        elif q["answer"] == -1:
+            a = "answered in free text: read the reporter's messages"
         else:
             a = "yes" if q["answer"] else "no"
         lines.append(f"- question asked: {q['question']} (sets {q['field']}) -> reporter answered: {a}")
@@ -98,8 +114,7 @@ def tool_incident_classify(report_id):
     r = get_report(report_id)
     if r is None:
         return {"error": "report not found"}
-    text = r["text"] or r["category"] or ""
-    pred = classifier.predict(text)
+    pred, source = classify_case(r)
     case = {
         "type": pred["type"],
         "unsure": pred["unsure"],
@@ -117,6 +132,7 @@ def tool_incident_classify(report_id):
     conn.commit()
     conn.close()
     result["model_confidence"] = round(pred["confidence"], 2)
+    result["type_source"] = source
     return result
 
 
@@ -418,8 +434,7 @@ def missing_before_stop(report_id, classified_facts):
 
 def case_for_rules(report_id):
     r = get_report(report_id)
-    text = r["text"] or r["category"] or ""
-    pred = classifier.predict(text)
+    pred, _ = classify_case(r)
     return {
         "type": pred["type"],
         "unsure": pred["unsure"],
