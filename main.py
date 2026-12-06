@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from schemas import ReportCreate
 from database import init_db, get_connection, log_step
-from agent import run_agent, fallback_to_operator
+from agent import run_agent, fallback_to_operator, latest_free_id, mark_free_done
 import approval
 import email_tool
 import followup
@@ -35,9 +35,17 @@ class Answer(BaseModel):
     yes: bool
 
 
+class Message(BaseModel):
+    token: str
+    text: str = Field(min_length=1, max_length=500)
+
+
+MAX_FREE_MESSAGES = 10
+MESSAGE_GAP_SECONDS = 3
+
+
 RUN_LOCK = threading.Lock()
 
-# ---- limits and cache ----
 _last_post = defaultdict(float)
 RATE_SECONDS = float(os.getenv("RATE_LIMIT_SECONDS", "5"))
 
@@ -51,12 +59,12 @@ def rate_limit(request: Request):
     _last_post[ip] = now
 
 
-CACHE_TTL = 24 * 3600         # keep geocoding answers for a day
+CACHE_TTL = 24 * 3600
 CACHE_MAX = 500
 _cache = {}
 _cache_lock = threading.Lock()
 _upstream_lock = threading.Lock()
-_last_upstream = [0.0]        # Nominatim allows about one request per second
+_last_upstream = [0.0]
 
 
 def cached_lookup(key, compute):
@@ -71,7 +79,7 @@ def cached_lookup(key, compute):
             time.sleep(pause)
         value = compute()
         _last_upstream[0] = time.time()
-    if value:  # never cache a failure or an empty answer
+    if value:
         with _cache_lock:
             if len(_cache) >= CACHE_MAX:
                 _cache.pop(next(iter(_cache)))
@@ -81,6 +89,7 @@ def cached_lookup(key, compute):
 
 def run_agent_safely(report_id):
     with RUN_LOCK:
+        upto = latest_free_id(report_id)
         try:
             result = run_agent(report_id)
             if result and result.startswith("stopped"):
@@ -88,6 +97,8 @@ def run_agent_safely(report_id):
         except Exception as e:
             log_step(report_id, "agent error", "none", {}, type(e).__name__)
             fallback_to_operator(report_id)
+        finally:
+            mark_free_done(report_id, upto)
 
 
 def load_report(report_id, token):
@@ -196,6 +207,41 @@ def answer_question(report_id: int, body: Answer, background: BackgroundTasks):
         raise HTTPException(status_code=409, detail=result["reason"])
     background.add_task(run_agent_safely, report_id)
     return {"ok": True}
+
+
+@app.post("/reports/{report_id}/message")
+def reporter_message(report_id: int, body: Message, background: BackgroundTasks):
+    r = load_report(report_id, body.token)
+    if r["status"] == "closed":
+        raise HTTPException(status_code=409, detail="Report is closed")
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Empty message")
+
+    conn = get_connection()
+    n = conn.execute(
+        "SELECT COUNT(*) FROM messages WHERE report_id = ? AND kind IN ('free', 'free_done')",
+        (report_id,),
+    ).fetchone()[0]
+    gap = conn.execute(
+        "SELECT (julianday('now') - julianday(MAX(created_at))) * 86400 FROM messages "
+        "WHERE report_id = ? AND sender = 'reporter'",
+        (report_id,),
+    ).fetchone()[0]
+    if n >= MAX_FREE_MESSAGES or (gap is not None and gap < MESSAGE_GAP_SECONDS):
+        conn.close()
+        raise HTTPException(status_code=429, detail="Too many messages")
+    conn.execute(
+        "INSERT INTO messages (report_id, sender, text, kind) VALUES (?, 'reporter', ?, 'free')",
+        (report_id, text),
+    )
+    conn.commit()
+    conn.close()
+    log_step(report_id, "reporter message", "none", {"chars": len(text)},
+             "free text from the reporter")
+    background.add_task(run_agent_safely, report_id)
+    return {"ok": True}
+
 
 def require_operator(x_operator_key: str = Header(default="")):
     if not OPERATOR_KEY or not secrets.compare_digest(

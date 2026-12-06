@@ -5,7 +5,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# On Railway set DB_PATH=/data/mueen.db (the Volume mount). Locally it stays mueen.db.
 DB_PATH = os.getenv("DB_PATH", "mueen.db")
 
 
@@ -68,7 +67,7 @@ def init_db():
     """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS approvals (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, 
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
         report_id INTEGER NOT NULL,
         action TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'pending',
@@ -92,6 +91,11 @@ def init_db():
             conn.execute(f"ALTER TABLE reports ADD COLUMN {col}")
         except sqlite3.OperationalError:
             pass
+
+    try:
+        conn.execute("ALTER TABLE messages ADD COLUMN kind TEXT")
+    except sqlite3.OperationalError:
+        pass
 
     conn.commit()
     conn.close()

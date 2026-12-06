@@ -29,6 +29,9 @@ const noBtn = document.getElementById("no");
 const statusMsg = document.getElementById("status-msg");
 const newBtn = document.getElementById("new-btn");
 const stepsBox = document.getElementById("steps");
+const msgBox = document.getElementById("msg-box");
+const msgText = document.getElementById("msg-text");
+const msgSend = document.getElementById("msg-send");
 
 let category = null;
 let coords = null;
@@ -44,7 +47,6 @@ function el(tag, cls, text) {
   return e;
 }
 
-/* ---------- form ---------- */
 
 CATS.forEach((name) => {
   const b = el("button", "chip", name);
@@ -204,6 +206,7 @@ async function refresh() {
     stepsBox.querySelectorAll("i").forEach((x, i) => x.classList.toggle("on", i < bars));
     chat.replaceChildren(...s.messages.map(bubble));
     answerBox.hidden = s.stage !== "needs_answer";
+    msgBox.hidden = s.stage === "closed";
     statusMsg.textContent = "";
     if (s.stage === "closed") clearInterval(timer);
   } catch (e) {
@@ -256,9 +259,33 @@ newBtn.addEventListener("click", () => {
   if (window.confirm("بدء بلاغ جديد؟ لن تتمكن من متابعة هذا البلاغ هنا.")) reset();
 });
 
+msgSend.addEventListener("click", async () => {
+  const text = msgText.value.trim();
+  if (!text) return;
+  msgSend.disabled = true;
+  statusMsg.textContent = "";
+  try {
+    const r = await fetch("/reports/" + current.id + "/message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: current.token, text: text }),
+    });
+    if (r.status === 429) { statusMsg.textContent = "انتظر قليلاً قبل إرسال رسالة أخرى."; }
+    else if (!r.ok) { throw new Error(r.status); }
+    else {
+      msgText.value = "";
+      chat.append(bubble({ sender: "reporter", text: text }));
+      stageBox.textContent = "وصلت رسالتك، نراجع الحالة الآن…";
+      await refresh();
+    }
+  } catch (e) {
+    statusMsg.textContent = "تعذّر إرسال الرسالة. حاول مرة أخرى.";
+  }
+  msgSend.disabled = false;
+});
+
 if (current) showStatus();
 
-// quick close: blank the page at once (the report stays on the server)
 document.getElementById("quick").addEventListener("click", () => {
   document.body.replaceChildren();
   document.title = "";

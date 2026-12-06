@@ -114,3 +114,4 @@ button.result{width:100%;text-align:right;background:#fff;color:var(--navy);bord
 .fact-q{font-weight:700;margin-bottom:8px}
 .fact-btns{display:flex;gap:8px}
 .fact-btns button{flex:1;min-height:48px}
+.msg-box{margin-top:12px}
