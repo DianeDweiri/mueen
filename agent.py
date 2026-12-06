@@ -177,11 +177,18 @@ def tool_message_support_send(report_id, kind):
 def tool_update_case(report_id, field, value):
     if isinstance(value, str):
         value = value.strip().lower() in ("true", "yes", "1")
+    before = get_report(report_id)
     res = case_update.update_fact(report_id, field, value)
     if res.get("updated"):
         info = tool_incident_classify(report_id)
         res["severity_now"] = info.get("severity")
         res["agencies_now"] = info.get("agencies")
+        order = rules.SEVERITY_ORDER
+        rose = (before["severity"] in order and info.get("severity") in order
+                and order.index(info["severity"]) > order.index(before["severity"]))
+        if rose and before["status"] == "in_progress":
+            approval.request_approval(report_id, "notify_update")
+            res["update_alert"] = "severity rose after the agency was notified: operator approval requested"
     return res
 
 
@@ -318,6 +325,14 @@ SYSTEM += (
     "Ask at most one short question, and only about a fact that update_case can store. "
     "If the message has no new fact, reply with warmth only. "
     "A reply that breaks these rules is blocked by the code and replaced by a fixed message. "
+)
+
+SYSTEM += (
+    "If the reporter asks whether things will be fine or when help arrives, be honest and warm: "
+    "say you cannot know what will happen, that the case is with the operator, and that you are here with them. "
+    "Speak like a caring person, not like a script. "
+    "Example: صعب أحكي شو رح يصير، بس بلاغك وصل للمشغّل وأنا هون معك. "
+    "Example: ما بعرف متى، بس كل شي بينكتب هون بوصل للمشغّل. "
 )
 
 

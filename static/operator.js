@@ -59,8 +59,6 @@ function logout(message) {
   gateMsg.textContent = message || "";
 }
 
-/* ---------- case list ---------- */
-
 function card(c) {
   const a = el("article", "card clickable " + (SEV[c.severity] || ""));
   a.tabIndex = 0;
@@ -71,6 +69,9 @@ function card(c) {
   head.append(el("span", "badge " + (SEV[c.severity] || ""), c.severity || "لم تُصنَّف"));
   if (APPROVAL[c.approval]) {
     head.append(el("span", "badge appr " + c.approval, APPROVAL[c.approval]));
+  }
+  if (c.update_approval === "pending") {
+    head.append(el("span", "badge appr pending", "تحديث بانتظار موافقتك"));
   }
   a.append(head);
 
@@ -87,10 +88,11 @@ function card(c) {
   return a;
 }
 
+const needs = (c) => c.approval === "pending" || c.update_approval === "pending";
+
 function sortCases(cases) {
-  // pending approval first, then severity, then oldest first (longest waiting)
   return cases.slice().sort((x, y) =>
-    (y.approval === "pending") - (x.approval === "pending") ||
+    needs(y) - needs(x) ||
     (x.status === "closed") - (y.status === "closed") ||
     (RANK[x.severity] ?? 4) - (RANK[y.severity] ?? 4) ||
     String(x.created_at).localeCompare(String(y.created_at)));
@@ -100,7 +102,7 @@ function renderStats(cases) {
   const open = cases.filter((c) => c.status !== "closed");
   const n = (f) => open.filter(f).length;
   const items = [
-    ["pend", "بانتظار موافقتك", n((c) => c.approval === "pending")],
+    ["pend", "بانتظار موافقتك", n(needs)],
     ["crit", "حرجة", n((c) => c.severity === "حرجة")],
     ["high", "عالية", n((c) => c.severity === "عالية")],
     ["", "مفتوحة", open.length],
@@ -124,15 +126,14 @@ async function load() {
   }
 }
 
-// re-render the open case only when something changed and the operator is not typing
 async function refreshOpen() {
   const t = document.activeElement && document.activeElement.tagName;
   if (t === "TEXTAREA") return;
   try {
     const c = await api("/operator/cases/" + openId);
-    const sig = [c.approval, c.status, c.messages.length, c.log.length].join("|");
+    const sig = [c.approval, c.update_approval, c.severity, c.status, c.messages.length, c.log.length].join("|");
     if (sig !== lastSig) paintDetail(c);
-  } catch (e) { /* 401 handled in api() */ }
+  } catch (e) {}
 }
 
 function showList() {
@@ -144,8 +145,6 @@ function showList() {
   app.hidden = false;
   load();
 }
-
-/* ---------- case detail ---------- */
 
 function section(title) {
   const s = el("section", "box");
@@ -191,6 +190,7 @@ function renderDetail(c) {
   root.append(head);
 
   const sumParts = buildSummary(c);
+  if (c.update_approval === "pending") root.append(renderUpdateDecision(c));
   root.append(renderDecision(c, sumParts.ta));
 
   const facts = section("الحقائق");
@@ -248,6 +248,35 @@ function renderDetail(c) {
   return root;
 }
 
+function renderUpdateDecision(c) {
+  const box = section("تحديث على بلاغ أُرسل سابقاً");
+  box.classList.add("decision");
+  box.append(el("p", "",
+    "ارتفعت الخطورة بعد إرسال التنبيه الأول (الآن: " + (c.severity || "—") +
+    "). هل ترسلين تحديثاً إلى: " + (c.agencies || "—") + "؟"));
+  const msg = el("p", "msg");
+  const approve = el("button", "", "موافقة وإرسال التحديث");
+  const reject = el("button", "danger", "رفض");
+  async function decide(approved) {
+    const q = approved
+      ? "سيُرسل تحديث تجريبي إلى: " + (c.agencies || "—") + ". هل أنتِ متأكدة؟"
+      : "هل تريدين رفض إرسال التحديث؟";
+    if (!window.confirm(q)) return;
+    try {
+      await api("/operator/cases/" + c.id + "/update-decision", {
+        method: "POST", body: JSON.stringify({ approved }),
+      });
+      openCase(c.id);
+    } catch (e) {
+      if (e.message !== "401") msg.textContent = "تعذّر تنفيذ القرار: " + e.message;
+    }
+  }
+  approve.addEventListener("click", () => decide(true));
+  reject.addEventListener("click", () => decide(false));
+  box.append(approve, reject, msg);
+  return box;
+}
+
 function renderDecision(c, summaryBox) {
   const box = section("قرار الإرسال إلى الجهة");
   box.classList.add("decision");
@@ -255,6 +284,20 @@ function renderDecision(c, summaryBox) {
   if (c.approval === "approved") {
     if (c.status === "new") {
       box.append(el("p", "msg", "تمت الموافقة لكن التنبيه لم يُرسل. راجعي سجل النشاط."));
+      const retry = el("button", "", "إعادة محاولة الإرسال");
+      const rmsg = el("p", "msg");
+      retry.addEventListener("click", async () => {
+        retry.disabled = true;
+        try {
+          const res = await api("/operator/cases/" + c.id + "/retry-send", { method: "POST", body: "{}" });
+          if (res.sent) { openCase(c.id); return; }
+          rmsg.textContent = "لم يُرسل: " + (res.reason || "");
+        } catch (e) {
+          if (e.message !== "401") rmsg.textContent = "تعذّر الاتصال";
+        }
+        retry.disabled = false;
+      });
+      box.append(retry, rmsg);
     } else {
       box.append(el("p", "ok", "تمت الموافقة وأُرسل التنبيه إلى: " + (c.agencies || "—")));
     }
@@ -313,7 +356,7 @@ function renderDecision(c, summaryBox) {
       try {
         await api("/operator/cases/" + c.id, { method: "PATCH", body: JSON.stringify({ status: "closed" }) });
         openCase(c.id);
-      } catch (e) { /* the 401 case is handled in api() */ }
+      } catch (e) {}
     });
     box.append(close);
   }
@@ -321,7 +364,7 @@ function renderDecision(c, summaryBox) {
 }
 
 function paintDetail(c) {
-  lastSig = [c.approval, c.status, c.messages.length, c.log.length].join("|");
+  lastSig = [c.approval, c.update_approval, c.severity, c.status, c.messages.length, c.log.length].join("|");
   detailEmpty.hidden = true;
   detailBody.replaceChildren(renderDetail(c));
 }
@@ -339,8 +382,6 @@ async function openCase(id) {
     if (e.message !== "401") updated.textContent = "تعذّر فتح البلاغ";
   }
 }
-
-/* ---------- start ---------- */
 
 function start() {
   gate.hidden = true;

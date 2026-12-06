@@ -4,7 +4,7 @@ import requests
 from dotenv import load_dotenv
 
 from database import get_connection, log_step
-from approval import is_approved
+from approval import is_approved, mark_used
 import support
 
 load_dotenv()
@@ -101,3 +101,43 @@ def notify_agency(report_id):
              {"sent": True, "agencies": names}, "operator approved")
     support.send_support(report_id, "agency_notified")
     return {"sent": True, "agencies": names, "status": "in_progress"}
+
+
+def notify_update(report_id):
+    if not is_approved(report_id, "notify_update"):
+        return {"sent": False, "reason": "no operator approval"}
+
+    conn = get_connection()
+    r = conn.execute("SELECT * FROM reports WHERE id = ?", (report_id,)).fetchone()
+    conn.close()
+    if r is None:
+        return {"sent": False, "reason": "report not found"}
+
+    agencies = [a for a in (r["agencies"] or "").split(",") if a]
+    targets = [(a, os.getenv(AGENCY_ENV[a])) for a in agencies if a in AGENCY_ENV]
+    targets = [(a, to) for a, to in targets if to]
+    if not targets:
+        return {"sent": False, "reason": "no agency inbox"}
+
+    lat, lon = r["latitude"], r["longitude"]
+    body = (
+        "تحديث على بلاغ سابق - رسالة تجريبية من نظام معين (لا توجد جهة حقيقية)\n\n"
+        f"رقم البلاغ: {report_id}\n"
+        f"الخطورة الآن: {r['severity']}\n"
+        f"إصابات: {r['injuries']} | سلاح: {r['weapon']} | في خطر: {r['in_danger']}\n"
+        f"الموقع: {lat}, {lon}\n"
+        f"الخريطة: https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}\n"
+    )
+    try:
+        for agency, to in targets:
+            _send_email(to, f"[تجريبي] تحديث بلاغ معين رقم {report_id} - {agency}", body)
+    except Exception as e:
+        log_step(report_id, "send update alert", "notify_update",
+                 {"sent": False}, f"email failed: {type(e).__name__} {str(e)[:100]}")
+        return {"sent": False, "reason": f"email failed: {type(e).__name__}"}
+
+    mark_used(report_id, "notify_update")
+    names = [a for a, _ in targets]
+    log_step(report_id, "send update alert", "notify_update",
+             {"sent": True, "agencies": names}, "operator approved the update")
+    return {"sent": True, "agencies": names, "update": True}

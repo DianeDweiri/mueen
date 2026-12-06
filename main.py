@@ -258,6 +258,10 @@ class Decision(BaseModel):
     agencies: Optional[list[str]] = None
 
 
+class UpdateDecision(BaseModel):
+    approved: bool
+
+
 class CaseEdit(BaseModel):
     summary: Optional[str] = Field(default=None, max_length=2000)
     status: Optional[Literal["new", "in_progress", "closed"]] = None
@@ -278,6 +282,7 @@ def operator_cases():
     for r in rows:
         d = dict(r)
         d["approval"] = approval.get_status(r["id"], "notify_agency")
+        d["update_approval"] = approval.get_status(r["id"], "notify_update")
         cases.append(d)
     return cases
 
@@ -305,6 +310,7 @@ def operator_case(report_id: int):
     ]
     conn.close()
     data["approval"] = approval.get_status(report_id, "notify_agency")
+    data["update_approval"] = approval.get_status(report_id, "notify_update")
     return data
 
 
@@ -339,6 +345,29 @@ def operator_decision(report_id: int, body: Decision):
     if not body.approved:
         log_step(report_id, "operator decision", "notify_agency", {"sent": False}, "operator rejected")
         return {"sent": False, "status": "rejected"}
+    return email_tool.notify_agency(report_id)
+
+
+@app.post("/operator/cases/{report_id}/update-decision", dependencies=[Depends(require_operator)])
+def operator_update_decision(report_id: int, body: UpdateDecision):
+    conn = get_connection()
+    pending = conn.execute(
+        "SELECT id FROM approvals WHERE report_id = ? AND action = 'notify_update' "
+        "AND status = 'pending' ORDER BY id DESC LIMIT 1",
+        (report_id,),
+    ).fetchone()
+    conn.close()
+    if pending is None:
+        raise HTTPException(status_code=409, detail="No pending update approval")
+    approval.decide(pending["id"], body.approved)
+    if not body.approved:
+        log_step(report_id, "operator decision", "notify_update", {"sent": False}, "operator rejected the update")
+        return {"sent": False, "status": "rejected"}
+    return email_tool.notify_update(report_id)
+
+
+@app.post("/operator/cases/{report_id}/retry-send", dependencies=[Depends(require_operator)])
+def operator_retry_send(report_id: int):
     return email_tool.notify_agency(report_id)
 
 

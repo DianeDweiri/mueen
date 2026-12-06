@@ -37,6 +37,8 @@ let category = null;
 let coords = null;
 let current = null;
 let timer = null;
+let waitingReply = null;
+let agentSeen = 0;
 
 try { current = JSON.parse(sessionStorage.getItem(STORE) || "null"); } catch (e) { current = null; }
 
@@ -99,7 +101,7 @@ async function setPlace(lat, lon, source, label, accuracy) {
       const r = await fetch("/reverse?lat=" + lat + "&lon=" + lon);
       const d = await r.json();
       if (d.address && coords && coords.lat === lat) placeBox.textContent = d.address;
-    } catch (e) { /* keep the short text */ }
+    } catch (e) {}
   }
   if (accuracy && accuracy > 300 && coords && coords.lat === lat) {
     placeBox.textContent += " — الموقع تقريبي (±" + Math.round(accuracy) +
@@ -187,9 +189,6 @@ sendBtn.addEventListener("click", async () => {
   }
 });
 
-
-/* ---------- status ---------- */
-
 function bubble(m) {
   return el("div", "bubble " + m.sender, m.text);
 }
@@ -205,6 +204,13 @@ async function refresh() {
     const bars = Math.min(4, Math.max(0, ORDER.indexOf(s.stage)) + 1);
     stepsBox.querySelectorAll("i").forEach((x, i) => x.classList.toggle("on", i < bars));
     chat.replaceChildren(...s.messages.map(bubble));
+    const agentCount = s.messages.filter((m) => m.sender === "agent").length;
+    if (waitingReply && agentCount <= waitingReply.count && Date.now() - waitingReply.at < 45000) {
+      chat.append(el("div", "bubble agent typing", "معين يكتب…"));
+    } else {
+      waitingReply = null;
+    }
+    agentSeen = agentCount;
     answerBox.hidden = s.stage !== "needs_answer";
     msgBox.hidden = s.stage === "closed";
     statusMsg.textContent = "";
@@ -248,6 +254,8 @@ function reset() {
   clearInterval(timer);
   sessionStorage.removeItem(STORE);
   current = null;
+  waitingReply = null;
+  agentSeen = 0;
   sendBtn.disabled = false;
   statusView.hidden = true;
   formView.hidden = false;
@@ -276,6 +284,7 @@ msgSend.addEventListener("click", async () => {
       msgText.value = "";
       chat.append(bubble({ sender: "reporter", text: text }));
       stageBox.textContent = "وصلت رسالتك، نراجع الحالة الآن…";
+      waitingReply = { count: agentSeen, at: Date.now() };
       await refresh();
     }
   } catch (e) {

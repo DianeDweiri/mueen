@@ -15,7 +15,7 @@ LIBRARY = {
 }
 
 FALLBACK_ORDER = ["got_your_message", "still_with_you", "safe_place"]
-MAX_AGENT_MESSAGES = 8
+MAX_AGENT_MESSAGES = 20
 
 
 def send_support(report_id, kind):

@@ -45,3 +45,12 @@ def decide(approval_id, approved):
     changed = cur.rowcount
     conn.close()
     return bool(changed)
+
+def mark_used(report_id, action):
+    conn = get_connection()
+    conn.execute(
+        "UPDATE approvals SET status = 'used' WHERE report_id = ? AND action = ? AND status = 'approved'",
+        (report_id, action),
+    )
+    conn.commit()
+    conn.close()
