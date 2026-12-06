@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>معين</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <img src="/static/logo.png" alt="معين" class="logo">
+    <span class="spacer"></span>
+    <button id="quick" type="button" class="quick">إغلاق سريع</button>
+  </header>
+  <main class="narrow">
+    <section id="form-view">
+      <h2>بلاغ صامت</h2>
+      <p class="muted">بدون مكالمة وبدون تسجيل دخول. اختر النوع ثم أرسل.</p>
+
+      <span class="label" id="cat-label">ما نوع الحالة؟</span>
+      <div id="chips" class="chips" role="group" aria-labelledby="cat-label"></div>
+
+      <span class="label">مكان الحادث</span>
+      <div id="place" class="banner small" aria-live="polite">جارٍ تحديد موقعك…</div>
+      <button id="other-btn" type="button" class="secondary wide">الحادث في مكان آخر</button>
+      <div id="other-box" hidden>
+        <label for="other-q" class="label">اكتب اسم المكان أو الشارع</label>
+        <input id="other-q" type="text" maxlength="120">
+        <button id="other-search" type="button" class="wide">بحث</button>
+        <div id="other-results"></div>
+      </div>
+
+      <label for="text" class="label">أضف سطراً قصيراً (اختياري)</label>
+      <textarea id="text" rows="2" maxlength="1000"></textarea>
+
+      <span class="label">أسئلة سريعة (اختيارية)</span>
+      <div id="facts"></div>
+
+      <p id="form-msg" class="msg" role="alert"></p>
+
+      <div class="sticky"><div class="inner">
+        <button id="send" class="big">إرسال البلاغ</button>
+        <p class="note">نسخة تجريبية، ولا تغني عن الاتصال بأرقام الطوارئ الرسمية.</p>
+      </div></div>
+    </section>
+
+    <section id="status-view" hidden>
+      <div id="stage" class="banner" aria-live="polite"></div>
+      <div id="steps" class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div id="chat" aria-live="polite"></div>
+      <div id="answer-box" class="answer-row" hidden>
+        <button id="yes" class="big">نعم</button>
+        <button id="no" class="big secondary">لا</button>
+      </div>
+      <p id="status-msg" class="msg"></p>
+      <button id="new-btn" class="link">بدء بلاغ جديد</button>
+    </section>
+  </main>
+  <script src="/static/report.js"></script>
+</body>
+</html>
