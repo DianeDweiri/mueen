@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 load_dotenv()
-OPERATOR_KEY = os.getenv("OPERATOR_KEY", "")
+OPERATOR_KEYS = [k for k in (os.getenv("OPERATOR_KEY", ""), os.getenv("JUDGE_KEY", "")) if k]
 
 app = FastAPI()
 init_db()
@@ -142,6 +142,11 @@ def live_page():
     return FileResponse("static/live.html")
 
 
+@app.get("/judges")
+def judges_page():
+    return FileResponse("static/judges.html")
+
+
 @app.post("/reports", status_code=201)
 def create_report(report: ReportCreate, background: BackgroundTasks, request: Request):
     rate_limit(request)
@@ -254,9 +259,12 @@ def reporter_message(report_id: int, body: Message, background: BackgroundTasks)
 
 
 def require_operator(x_operator_key: str = Header(default="")):
-    if not OPERATOR_KEY or not secrets.compare_digest(
-        x_operator_key.encode(), OPERATOR_KEY.encode()
-    ):
+    given = x_operator_key.encode()
+    ok = False
+    for k in OPERATOR_KEYS:
+        if secrets.compare_digest(given, k.encode()):
+            ok = True
+    if not ok:
         raise HTTPException(status_code=401, detail="Operator key required")
 
 

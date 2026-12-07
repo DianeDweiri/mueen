@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>للمحكّمين · معين</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/theme-dark.css">
+</head>
+<body class="dark">
+  <header class="top">
+    <img src="/static/logo.png" alt="معين" class="logo">
+    <strong class="title">للمحكّمين</strong>
+  </header>
+  <main class="judges">
+    <h1>تجربة معين</h1>
+    <p class="muted">هذه الصفحة للتجربة فقط. بيانات البلاغات تجريبية، والتنبيهات تصل إلى صناديق بريد تجريبية وليس إلى جهات حقيقية.</p>
+
+    <section class="box" id="key-box">
+      <h3>مفتاح التجربة</h3>
+      <p id="key-state" class="muted"></p>
+      <div id="key-form">
+        <input id="key-input" type="password" autocomplete="off" placeholder="المفتاح من ملف README">
+        <button id="key-save" type="button">حفظ</button>
+      </div>
+    </section>
+
+    <div class="judge-cards">
+      <a class="jcard" href="/" target="_blank" rel="noopener">
+        <strong>1. صفحة المبلّغ</strong>
+        <span>إرسال بلاغ كما يفعل المواطن.</span>
+      </a>
+      <a class="jcard" href="/operator" target="_blank" rel="noopener">
+        <strong>2. لوحة المشغّل</strong>
+        <span>مراجعة البلاغ والموافقة أو الرفض قبل إرسال أي تنبيه.</span>
+      </a>
+      <a class="jcard" href="/live" target="_blank" rel="noopener">
+        <strong>3. قرارات الوكيل مباشرة</strong>
+        <span>متابعة كيف يختار الوكيل الأدوات ومن قرّر كل خطوة.</span>
+      </a>
+    </div>
+
+    <section class="box">
+      <h3>حالة تجربة جاهزة</h3>
+      <p>اكتبوا في صفحة المبلّغ هذا النص، أو حالتكم الخاصة:</p>
+      <blockquote id="demo-text">في حريق كبير</blockquote>
+      <button id="copy" type="button" class="secondary">نسخ النص</button>
+      <span id="copy-msg" class="muted"></span>
+    </section>
+  </main>
+  <script src="/static/judges.js"></script>
+</body>
+</html>

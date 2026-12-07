@@ -6,8 +6,10 @@
   <title>مباشر · معين</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/theme-dark.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
-<body>
+<body class="dark">
   <header class="top">
     <img src="/static/logo.png" alt="معين" class="logo">
     <strong class="title">كيف يقرر معين</strong>
@@ -17,10 +19,15 @@
   <main class="live">
     <section class="box" id="live-head"></section>
     <div class="live-cols">
-      <section class="box"><h3>المحادثة مع المبلّغ</h3><div id="live-chat"></div></section>
+      <div>
+        <section class="box"><h3>الموقع</h3><div id="live-map" class="map-box"></div></section>
+        <section class="box"><h3>المحادثة مع المبلّغ</h3><div id="live-chat"></div></section>
+      </div>
       <section class="box"><h3>قرارات الوكيل لحظة بلحظة</h3><div id="live-trace"></div></section>
     </div>
   </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/static/map.js"></script>
   <script src="/static/trace.js"></script>
   <script src="/static/live.js"></script>
 </body>

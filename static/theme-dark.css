@@ -1,0 +1,36 @@
+body.dark{--bg:#0e0d1f;--card:#17163a;--ink:#ecebf6;--mut:#a3a1c2;--line:#2c2a58;--navy:#d4b887;--navy2:#e6cf9f;--gold:#C9A96E}
+body.dark a{color:var(--navy2)}
+body.dark .top{background:#fff}
+body.dark .top .title{color:#27234D}
+body.dark button{color:#17163a}
+body.dark button:hover{color:#17163a}
+body.dark button.secondary{background:transparent;color:var(--navy);border-color:var(--navy)}
+body.dark button.secondary:hover{background:#ffffff14;color:var(--navy2)}
+body.dark button.danger{background:transparent;color:#ff9a90;border-color:#ff9a90}
+body.dark button.danger:hover{background:#ff9a9018;color:#ffb3ab}
+body.dark button.link{background:none;color:var(--navy2)}
+body.dark textarea,body.dark input[type=password],body.dark input[type=text]{background:#0e0d1f;color:var(--ink);border-color:var(--line)}
+body.dark .panel,body.dark .box{background:var(--card)}
+body.dark .box.decision{background:#1f1d4d;border-color:var(--navy)}
+body.dark .stat.pend{background:var(--navy);color:#17163a;border-color:var(--navy)}
+body.dark .stat.crit{color:#ff9a90;border-color:#ff9a90}
+body.dark .stat.high{color:#ffb070;border-color:#ffb070}
+body.dark .card.clickable:hover{box-shadow:0 2px 14px #0008}
+body.dark .summary{color:#c3c1dd}
+body.dark .badge.appr.pending{background:transparent;color:var(--navy);border:2px solid var(--navy)}
+body.dark .msg-line.agent{background:#232158}
+body.dark .msg{color:#ff9a90}
+body.dark .ok{color:#6fd39a}
+body.dark .trace-item{background:var(--card)}
+body.dark .trace-why{color:#c3c1dd}
+body.dark .trace-tag.code{color:#17163a}
+body.dark .bubble{background:#1f1d4d;border-color:var(--line);color:var(--ink)}
+body.dark .bubble.agent{background:#232158;border-color:#3a3785}
+body.dark .bubble.reporter{background:#1c3a45;border-color:#2c5f6f}
+body.dark .map-box{border:1px solid var(--line)}
+body.dark .leaflet-bar a{background:#17163a;color:#d4b887;border-bottom-color:#2c2a58}
+body.dark .leaflet-bar a:hover{background:#232158;color:#e6cf9f}
+body.dark .leaflet-bar{border:1px solid #2c2a58;box-shadow:none}
+body.dark .leaflet-control-attribution{background:rgba(14,13,31,.85)!important;color:#a3a1c2}
+body.dark .leaflet-control-attribution a{color:#d4b887}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #d4b88733}}
