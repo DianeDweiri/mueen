@@ -95,7 +95,7 @@ def run_agent_safely(report_id):
             if result and result.startswith("stopped"):
                 fallback_to_operator(report_id)
         except Exception as e:
-            log_step(report_id, "agent error", "none", {}, type(e).__name__)
+            log_step(report_id, "agent error", "none", {}, f"{type(e).__name__}: {str(e)[:200]}")
             fallback_to_operator(report_id)
         finally:
             mark_free_done(report_id, upto)
