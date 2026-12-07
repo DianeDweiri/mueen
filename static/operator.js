@@ -234,15 +234,8 @@ function renderDetail(c) {
 
   root.append(sumParts.sum);
 
-  const log = section("سجل نشاط الوكيل");
-  c.log.forEach((x) => {
-    const item = el("div", "log-item");
-    item.append(el("span", "muted", when(x.created_at)));
-    item.append(el("strong", "", x.tool === "none" ? x.decision : x.tool));
-    if (x.reasoning) item.append(el("p", "", x.reasoning));
-    if (x.result && x.result !== "{}") item.append(el("code", "", x.result.slice(0, 220)));
-    log.append(item);
-  });
+  const log = section("قرارات الوكيل خطوة بخطوة");
+  c.log.forEach((x) => log.append(renderStep(x)));
   root.append(log);
 
   return root;

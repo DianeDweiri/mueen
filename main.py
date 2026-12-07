@@ -10,7 +10,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Qu
 from pydantic import BaseModel, Field
 
 from schemas import ReportCreate
-from database import init_db, get_connection, log_step
+from database import init_db, get_connection, log_step, reset_cases
 from agent import run_agent, fallback_to_operator, latest_free_id, mark_free_done
 import approval
 import email_tool
@@ -135,6 +135,11 @@ def geocode(q: str = Query(min_length=3, max_length=120)):
 @app.get("/operator")
 def operator_page():
     return FileResponse("static/operator.html")
+
+
+@app.get("/live")
+def live_page():
+    return FileResponse("static/live.html")
 
 
 @app.post("/reports", status_code=201)
@@ -374,6 +379,14 @@ def operator_update_decision(report_id: int, body: UpdateDecision):
 @app.post("/operator/cases/{report_id}/retry-send", dependencies=[Depends(require_operator)])
 def operator_retry_send(report_id: int):
     return email_tool.notify_agency(report_id)
+
+
+@app.post("/operator/reset", dependencies=[Depends(require_operator)])
+def operator_reset():
+    if os.getenv("ALLOW_RESET") != "1":
+        raise HTTPException(status_code=403, detail="Reset is disabled")
+    reset_cases()
+    return {"ok": True}
 
 
 @app.patch("/operator/cases/{report_id}", dependencies=[Depends(require_operator)])

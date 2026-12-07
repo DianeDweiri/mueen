@@ -142,3 +142,16 @@ def seed_facilities():
             )
     conn.commit()
     conn.close()
+
+
+def reset_cases():
+    """Empty every case table and restart the ids. Facilities stay."""
+    conn = get_connection()
+    for t in ("approvals", "questions", "messages", "activity_log", "reports"):
+        conn.execute(f"DELETE FROM {t}")
+    conn.execute(
+        "DELETE FROM sqlite_sequence WHERE name IN "
+        "('approvals', 'questions', 'messages', 'activity_log', 'reports')"
+    )
+    conn.commit()
+    conn.close()

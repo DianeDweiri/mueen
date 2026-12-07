@@ -190,6 +190,8 @@ def tool_notify_agency(report_id, summary=""):
 
 
 def tool_message_support_send(report_id, kind):
+    if kind in ("operator_reviewing", "thanks_for_answer") and get_report(report_id)["status"] != "new":
+        return {"sent": False, "reason": "the case moved on: this message would be out of order"}
     return support.send_support(report_id, kind)
 
 
@@ -229,7 +231,7 @@ TOOL_FUNCS = {
 def make_tool(name, description, extra_props=None, required_extra=()):
     props = {
         "report_id": {"type": "integer", "description": "The case id"},
-        "reason": {"type": "string", "description": "One short sentence: why you chose this tool now"},
+        "reason": {"type": "string", "description": "One short sentence in simple Arabic: why you chose this tool now"},
     }
     if extra_props:
         props.update(extra_props)

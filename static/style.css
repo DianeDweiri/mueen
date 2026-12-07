@@ -26,7 +26,7 @@ button.wide{width:100%}
 button:disabled{opacity:.55;cursor:not-allowed}
 textarea,input[type=password],input[type=text]{width:100%;border:2px solid var(--line);border-radius:10px;padding:.7rem;font:inherit;background:#fff}
 textarea{resize:vertical}
-/* ===== operator ===== */
+
 .panel{max-width:360px;margin:12vh auto;background:#fff;padding:1.6rem;border-radius:var(--r);border:1px solid var(--line);display:grid;gap:.6rem}
 .stats{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
 .stat{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:.15rem .7rem;font-size:.85rem;font-weight:700}
@@ -114,3 +114,28 @@ button.result{width:100%;text-align:right;background:#fff;color:var(--navy);bord
 .fact-btns button{flex:1;min-height:48px}
 .msg-box{margin-top:12px}
 .bubble.typing{opacity:.7;font-style:italic}
+
+.trace-item{border-inline-start:4px solid var(--line);padding:.4rem .8rem;margin-bottom:8px;background:#fff;border-radius:8px}
+.trace-item.agent{border-inline-start-color:var(--navy)}
+.trace-item.code{border-inline-start-color:var(--gold)}
+.trace-item.operator{border-inline-start-color:var(--ok)}
+.trace-item.fallback{border-inline-start-color:var(--crit)}
+.trace-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trace-time{margin-inline-start:auto;font-size:.8rem}
+.trace-tag{border-radius:999px;padding:.05rem .6rem;font-size:.75rem;font-weight:700;color:#fff}
+.trace-tag.agent{background:var(--navy)}
+.trace-tag.code{background:var(--gold)}
+.trace-tag.operator{background:var(--ok)}
+.trace-tag.fallback{background:var(--crit)}
+.trace-why{margin:.2rem 0;font-size:.9rem;color:#344054}
+.trace-note{margin:.1rem 0;font-size:.78rem;color:var(--mut)}
+.trace-item details{margin-top:.2rem}
+.trace-item summary{cursor:pointer;font-size:.8rem;color:var(--mut)}
+.trace-item code{display:block;direction:ltr;text-align:left;font-size:.75rem;background:var(--bg);padding:.3rem .5rem;border-radius:6px;white-space:pre-wrap;overflow:auto}
+.trace-new{animation:slidein .5s}
+@keyframes slidein{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.trace-new{animation:none}}
+.live{max-width:1200px;margin:0 auto;padding:16px}
+.live-cols{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;align-items:start}
+#live-chat{display:flex;flex-direction:column;gap:8px}
+@media (max-width:860px){.live-cols{grid-template-columns:1fr}}
