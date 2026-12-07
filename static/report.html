@@ -3,66 +3,114 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>معين</title>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css">
+  <meta name="color-scheme" content="light dark">
+  <title>معين · بلاغ صامت</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/static/report.css">
+  <script>try{var t=localStorage.getItem("mueen_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
   <header class="top">
-    <img src="/static/logo.png" alt="معين" class="logo">
+    <span class="brand"><img src="/static/logo.png" alt="معين" class="logo"></span>
     <span class="spacer"></span>
-    <button id="quick" type="button" class="quick">إغلاق سريع</button>
+    <button id="theme-btn" type="button" class="tool"><span id="theme-icon"></span><span class="sr-only" id="theme-label">تبديل المظهر</span></button>
+    <button id="voice-btn" type="button" class="tool" aria-pressed="false" aria-label="الإرشاد الصوتي (اختياري)"><span data-icon="speaker"></span></button>
+    <button id="quick" type="button" class="tool">إغلاق سريع</button>
   </header>
-  <main class="narrow">
-    <section id="form-view">
-      <h2>بلاغ صامت</h2>
-      <p class="muted">بدون مكالمة وبدون تسجيل دخول. اختر النوع ثم أرسل.</p>
 
-      <span class="label" id="cat-label">ما نوع الحالة؟</span>
-      <div id="chips" class="chips" role="group" aria-labelledby="cat-label"></div>
+  <main id="main" class="wrap" tabindex="-1">
+    <div id="sr" class="sr-only" role="status" aria-live="polite"></div>
 
-      <span class="label">مكان الحادث</span>
-      <div id="place" class="banner small" aria-live="polite">جارٍ تحديد موقعك…</div>
-      <button id="other-btn" type="button" class="secondary wide">الحادث في مكان آخر</button>
-      <div id="other-box" hidden>
-        <label for="other-q" class="label">اكتب اسم المكان أو الشارع</label>
-        <input id="other-q" type="text" maxlength="120">
-        <button id="other-search" type="button" class="wide">بحث</button>
-        <div id="other-results"></div>
-      </div>
+    <section id="form-view" aria-labelledby="h-form">
+      <h1 id="h-form">بلاغ صامت</h1>
+      <p class="lead">بدون مكالمة وبدون تسجيل دخول.</p>
+      <p class="notice"><span data-icon="info"></span><span>نسخة تجريبية، ولا تغني عن الاتصال بأرقام الطوارئ الرسمية.</span></p>
 
-      <label for="text" class="label">أضف سطراً قصيراً (اختياري)</label>
-      <textarea id="text" rows="2" maxlength="1000"></textarea>
+      <section class="group" aria-labelledby="cat-label">
+        <h2 id="cat-label"><span class="num" aria-hidden="true">1</span>ما نوع الحالة؟</h2>
+        <div id="chips" class="chips" role="radiogroup" aria-labelledby="cat-label"></div>
+      </section>
 
-      <span class="label">أسئلة سريعة (اختيارية)</span>
-      <div id="facts"></div>
+      <section class="group" aria-labelledby="loc-label">
+        <h2 id="loc-label"><span class="num" aria-hidden="true">2</span>موقع الحادث</h2>
+        <div class="card">
+          <div id="loc-state" class="loc-state" data-state="loading">
+            <span class="ico ico-loading" aria-hidden="true"></span>
+            <span class="ico ico-ok" data-icon="check"></span>
+            <span class="ico ico-warn" data-icon="warn"></span>
+            <span id="loc-state-text">جارٍ تحديد موقعك…</span>
+          </div>
+          <p id="loc-address" class="loc-address"></p>
+          <p id="loc-meta" class="muted small"></p>
+          <div class="row">
+            <button id="loc-edit" type="button" class="btn ghost" aria-expanded="false" aria-controls="loc-editor">عرض الخريطة وتعديل الموقع</button>
+            <button id="loc-other" type="button" class="btn ghost" aria-controls="loc-editor">الحادث في مكان آخر</button>
+          </div>
 
-      <p id="form-msg" class="msg" role="alert"></p>
+          <div id="loc-editor" class="editor" hidden>
+            <button id="loc-device" type="button" class="btn ghost">استخدام موقعي الحالي</button>
+            <label for="other-q" class="lbl">أو ابحث عن شارع أو منطقة أو معلم</label>
+            <div class="search">
+              <input id="other-q" type="text" maxlength="120" autocomplete="off" enterkeyhint="search">
+              <button id="other-search" type="button" class="btn">بحث</button>
+            </div>
+            <div id="other-results" class="results"></div>
+            <div id="place-map" class="map-box" role="group" aria-label="خريطة لتحديد الموقع. يمكن اختيار الموقع بالبحث النصي أيضاً" hidden></div>
+            <p id="pending-address" class="muted" aria-live="polite"></p>
+            <div class="row">
+              <button id="loc-confirm" type="button" class="btn" disabled>تأكيد الموقع</button>
+              <button id="loc-cancel" type="button" class="btn ghost">إلغاء</button>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <div class="sticky"><div class="inner">
-        <button id="send" class="big">إرسال البلاغ</button>
-        <p class="note">نسخة تجريبية، ولا تغني عن الاتصال بأرقام الطوارئ الرسمية.</p>
+      <section class="group" aria-labelledby="more-label">
+        <h2 id="more-label"><span class="num" aria-hidden="true">3</span>تفاصيل (اختيارية)</h2>
+        <label for="text" class="lbl" style="margin-top:0">سطر قصير عمّا حدث</label>
+        <textarea id="text" rows="3" maxlength="1000"></textarea>
+        <div id="facts" style="margin-top:12px"></div>
+      </section>
+
+      <p id="form-msg" class="alert" role="alert" hidden><span data-icon="warn"></span><span id="form-msg-text"></span></p>
+
+      <div class="bar"><div class="inner">
+        <button id="send" type="button" class="btn big" aria-busy="false"><span class="spin" aria-hidden="true"></span><span id="send-text">إرسال البلاغ</span></button>
       </div></div>
     </section>
 
-    <section id="status-view" hidden>
-      <div id="stage" class="banner" aria-live="polite"></div>
-      <div id="steps" class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div id="chat" aria-live="polite"></div>
-      <div id="msg-box" class="msg-box">
-        <label for="msg-text" class="label">اكتب رسالة لمعين</label>
+    <section id="status-view" hidden aria-labelledby="h-status">
+      <h1 id="h-status" tabindex="-1">تم استلام بلاغك</h1>
+      <p class="receipt">رقم البلاغ: <span id="rid" class="rid"></span></p>
+      <div class="stage"><span id="stage-text"></span></div>
+      <ol id="steps" class="steps" aria-label="مراحل البلاغ"></ol>
+
+      <div id="chat" class="chat" role="log" aria-label="المحادثة مع معين"></div>
+      <p id="typing" class="typing" hidden aria-hidden="true">معين يكتب…</p>
+
+      <div id="answer-box" class="qcard" hidden>
+        <p id="aq" class="qtext"></p>
+        <div class="yn">
+          <button id="yes" type="button" class="opt">نعم</button>
+          <button id="no" type="button" class="opt">لا</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="msg-text" class="lbl">رسالة إلى معين</label>
         <textarea id="msg-text" rows="2" maxlength="500"></textarea>
-        <button id="msg-send" type="button" class="wide">إرسال</button>
+        <div class="row"><button id="msg-send" type="button" class="btn">إرسال الرسالة</button></div>
       </div>
-      <div id="answer-box" class="answer-row" hidden>
-        <button id="yes" class="big">نعم</button>
-        <button id="no" class="big secondary">لا</button>
-      </div>
-      <p id="status-msg" class="msg"></p>
-      <button id="new-btn" class="link">بدء بلاغ جديد</button>
+
+      <p id="status-msg" class="alert" role="alert" hidden><span data-icon="warn"></span><span id="status-msg-text"></span></p>
+      <button id="new-btn" type="button" class="btn link">بدء بلاغ جديد</button>
     </section>
   </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/static/map.js"></script>
   <script src="/static/report.js"></script>
 </body>
 </html>
