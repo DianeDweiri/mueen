@@ -1,3 +1,4 @@
+import re
 import sys
 import joblib
 import pandas as pd
@@ -62,8 +63,45 @@ def predict(text: str) -> dict:
     }
 
 
+def _norm(s):
+    s = re.sub(r"[\u064B-\u065F\u0640]", "", s)
+    s = re.sub(r"[أإآ]", "ا", s)
+    return s.replace("ى", "ي").replace("ة", "ه")
+
+
+_KEYWORDS = [
+    ("حريق", ["حريق", "حرائق", "نار", "دخان", "اشتعال", "اشتعلت", "ولعت", "مولعه", "لهب", "يحترق", "احترق", "احتراق"]),
+    ("طبي", ["اغماء", "اغمي", "مغمي", "نزيف", "ينزف", "نزف", "جلطه", "سكته", "اختناق", "اختنق", "اسعاف", "غيبوبه", "تشنج"]),
+    ("تهديد", ["تهديد", "يهدد", "هدد", "هددني", "يهددني", "تهددني"]),
+    ("سرقة/اقتحام", ["سرقه", "سرق", "سرقوا", "سارق", "حرامي", "حراميه", "لص", "لصوص", "اقتحام", "اقتحم", "اقتحموا"]),
+    ("حادث سير", ["تصادم", "اصطدم", "تصادمت", "دعس", "دهس", "انقلب", "انقلبت"]),
+    ("مشاجرة", ["مشاجره", "مضاربه", "عركه", "طوشه", "تضارب", "تضاربوا", "تعاركوا"]),
+    ("تعاطي مخدرات", ["مخدرات", "مخدر", "حشيش", "كبتاغون", "يتعاطى", "تعاطي", "هيروين", "كريستال"]),
+]
+KEYWORD_SETS = [(t, {_norm(w) for w in ws}) for t, ws in _KEYWORDS]
+
+
+def _variants(tok):
+    out = {tok}
+    for p in ("وال", "بال", "فال", "لل", "ال", "و", "ب", "ف", "ل"):
+        if tok.startswith(p) and len(tok) - len(p) >= 2:
+            out.add(tok[len(p):])
+    return out
+
+
+def keyword_type(text):
+    tokens = set()
+    for t in re.findall(r"[\u0621-\u064A]+", _norm(text or "")):
+        tokens |= _variants(t)
+    for type_name, words in KEYWORD_SETS:
+        if tokens & words:
+            return type_name
+    return None
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "train":
         train()
     else:
         print(predict("في حدا بحاول يفتح الباب وانا لحالي بالبيت"))
+        print(keyword_type("في حريق كبير"))

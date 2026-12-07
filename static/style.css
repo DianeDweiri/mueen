@@ -14,7 +14,7 @@ a{color:var(--navy2)}
 .title{font-weight:700;font-size:1.05rem;color:var(--navy)}
 .title span{color:var(--gold);font-weight:400}
 .spacer{flex:1}
-/* buttons */
+
 button{border:0;border-radius:10px;padding:.65rem 1.1rem;background:var(--navy);color:#fff;font-weight:700;transition:.15s}
 button:hover{background:var(--navy2)}
 button:focus-visible,.chip:focus-visible,.card:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offset:2px}
@@ -79,7 +79,6 @@ blockquote{margin:0;padding:.6rem .9rem;background:var(--bg);border-inline-start
  #back{display:inline-block;margin-bottom:8px}
  .stats{display:none}
 }
-/* ===== reporter ===== */
 .narrow{max-width:520px;margin:0 auto;padding:16px 16px 110px}
 .narrow h2{margin:.2rem 0}
 .label{display:block;font-weight:700;margin:14px 0 6px}
@@ -105,7 +104,6 @@ blockquote{margin:0;padding:.6rem .9rem;background:var(--bg);border-inline-start
 .bubble.reporter{align-self:flex-end;background:#e7f6f6;border-color:#c5e8e8}
 .answer-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 
-/* reporter: location + quick facts */
 .banner.small{background:#fff;color:var(--ink);border:2px solid var(--line);font-weight:400;font-size:.95rem;text-align:start;padding:.7rem .9rem;margin-top:0}
 button.wide{margin-top:8px}
 button.result{width:100%;text-align:right;background:#fff;color:var(--navy);border:1px solid var(--line);margin-top:8px;font-weight:400}
@@ -115,3 +113,4 @@ button.result{width:100%;text-align:right;background:#fff;color:var(--navy);bord
 .fact-btns{display:flex;gap:8px}
 .fact-btns button{flex:1;min-height:48px}
 .msg-box{margin-top:12px}
+.bubble.typing{opacity:.7;font-style:italic}
