@@ -4,7 +4,6 @@ from database import get_connection
 
 
 def distance_m(lat1, lon1, lat2, lon2):
-    """Distance in meters between two points (haversine formula)."""
     r = 6371000
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = p2 - p1
@@ -120,4 +119,5 @@ def facility_nearest_find(latitude, longitude, agency=None):
         "address_found": address is not None,
         "nearest_facility": best,
         "facility_data": "simulated",
+        "source": "simulated",
     }

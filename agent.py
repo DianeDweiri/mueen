@@ -9,6 +9,7 @@ import case_update
 import classifier
 import email_tool
 import followup
+import places
 import rules
 import support
 import tools
@@ -140,12 +141,43 @@ def tool_incident_classify(report_id):
 
 
 def tool_facility_nearest_find(report_id, agency=None):
-    if not agency:
-        agency = None  # fall back to the agencies chosen for this case
     r = get_report(report_id)
     if r is None:
         return {"error": "report not found"}
-    return tools.facility_nearest_find(r["latitude"], r["longitude"], agency)
+    if r["latitude"] is None or r["longitude"] is None:
+        return {"found": False, "reason": "no location shared"}
+
+    lat, lon = r["latitude"], r["longitude"]
+    case_agencies = [a for a in (r["agencies"] or "").split(",") if a]
+    agency = agency or (case_agencies[0] if case_agencies else None)
+    kind = "police" if agency == "الأمن العام" else "hospital"
+    address = tools.reverse_geocode(lat, lon)
+
+    f = places.nearest(lat, lon, kind)
+    if f:
+        return {
+            "found": True,
+            "kind": kind,
+            "name": f["name"],
+            "distance_km": f["distance_km"],
+            "address": address,
+            "source": "OpenStreetMap",
+        }
+
+    fallback_agency = "الأمن العام" if kind == "police" else "الإسعاف"
+    sim = tools.facility_nearest_find(lat, lon, fallback_agency)
+    nearest = sim.get("nearest_facility")
+    if not nearest:
+        return {"found": False, "kind": kind, "reason": "no facility found", "address": address}
+    return {
+        "found": True,
+        "kind": kind,
+        "name": nearest["name"],
+        "distance_km": round(nearest["distance_m"] / 1000, 2),
+        "address": address,
+        "source": "simulated",
+        "note": "OpenStreetMap gave no result: this is a simulated demo unit, not a real one",
+    }
 
 
 def tool_followup_ask(report_id, question, field):
@@ -258,7 +290,7 @@ TOOLS = [
     ),
     make_tool(
         "facility_nearest_find",
-        "Find the address and the nearest agency unit for the case location. Use when the location is available or changes.",
+        "Find the nearest police station (for the Public Security agency) or the nearest hospital (for the Civil Defense or the Ambulance) to the case location. The result says whether it came from OpenStreetMap or from a simulated demo list. Use when the location is available or changes.",
         {"agency": {"type": ["string", "null"], "description": "Agency name, or null to use the case's agencies"}},
     ),
     make_tool(
@@ -360,6 +392,7 @@ SYSTEM += (
 
 SYSTEM += (
     "The 'reason' field of every tool call must be written in simple Arabic only, never in English. "
+    "When you mention the nearest unit, say where the result came from: if its source is simulated, say it is a simulated demo unit. "
 )
 
 
