@@ -4,10 +4,12 @@ const APPR = { pending: "بانتظار موافقة المشغّل", approved: 
 const headBox = $("live-head");
 const chatBox = $("live-chat");
 const traceBox = $("live-trace");
+const nearBox = $("live-nearby");
 const state = $("live-state");
 const mapBox = $("live-map");
 const fixedId = new URLSearchParams(location.search).get("id");
 let liveMap = null;
+let mapSig = "";
 let shownId = null;
 let seen = 0;
 
@@ -33,10 +35,37 @@ async function api(path) {
   return r.json();
 }
 
+function paintMap(c) {
+  if (c.latitude === null || c.latitude === undefined) return;
+  const nb = c.nearby || {};
+  const sig = [c.latitude, c.longitude, (nb.hospital || {}).name, (nb.police || {}).name].join("|");
+  if (!liveMap) {
+    mapBox.textContent = "";
+    liveMap = showMap(mapBox, c.latitude, c.longitude);
+    mapSig = "";
+  }
+  if (!liveMap || sig === mapSig) return;
+  mapSig = sig;
+  liveMap.marker.setLatLng([c.latitude, c.longitude]);
+  addNearby(liveMap, c);
+
+  const nbText = (x) => x ? x.name + " (حوالي " + x.distance_km + " كم)" : "غير متاح";
+  nearBox.replaceChildren(
+    el("p", "", "أقرب مستشفى: " + nbText(nb.hospital)),
+    el("p", "", "أقرب مركز أمني: " + nbText(nb.police))
+  );
+}
+
 function paint(c) {
   if (shownId !== c.id || c.log.length < seen) {
     traceBox.replaceChildren();
     seen = 0;
+    if (shownId !== c.id) {
+      if (liveMap) { liveMap.map.remove(); liveMap = null; }
+      mapSig = "";
+      mapBox.textContent = "لا موقع مشارك بعد";
+      nearBox.replaceChildren();
+    }
     shownId = c.id;
   }
   const row = el("div", "card-head big");
@@ -64,15 +93,7 @@ function paint(c) {
   }
   seen = c.log.length;
 
-  if (c.latitude !== null && c.latitude !== undefined) {
-    if (!liveMap) {
-      mapBox.textContent = "";
-      liveMap = showMap(mapBox, c.latitude, c.longitude);
-    } else {
-      liveMap.marker.setLatLng([c.latitude, c.longitude]);
-      liveMap.map.setView([c.latitude, c.longitude], 16);
-    }
-  }
+  paintMap(c);
 }
 
 async function tick() {

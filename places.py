@@ -51,7 +51,9 @@ def _fetch(lat, lon, kind, radius):
     raise RuntimeError(last_error)
 
 EXCLUDE = ("الدفاع المدني", "civil defense", "civil defence", "مركز صحي",
-           "health center", "health centre", "clinic", "عيادة")
+           "health center", "health centre", "clinic", "عيادة",
+           "check point", "checkpoint", "traffic", "سير", "حاجز", "نقطة تفتيش",
+           "مركز طبي", "medical center", "medical centre")
 
 def _pick(elements, lat, lon):
     best = None
@@ -76,8 +78,8 @@ def _pick(elements, lat, lon):
 def _nominatim(lat, lon, kind):
     """Fallback: Nominatim structured search inside a box around the point."""
     global _nom_last
-    for d in (0.1, 0.3):       # about 11 km, then about 33 km
-        with _nom_lock:        # throttle to 1 request per second
+    for d in (0.1, 0.3):
+        with _nom_lock:
             wait = 1.1 - (time.time() - _nom_last)
             if wait > 0:
                 time.sleep(wait)

@@ -262,19 +262,7 @@ function renderDetail(c) {
     link.rel = "noopener";
     mapSec.append(link);
     root.append(mapSec);
-    setTimeout(() => {
-      const m = showMap(mapDiv, c.latitude, c.longitude);
-      if (!m || typeof L === "undefined") return;
-      const pts = [[c.latitude, c.longitude]];
-      [["hospital", "مستشفى", "#FF9E94"], ["police", "مركز أمني", "#8EC5F5"]].forEach(([k, label, color]) => {
-        const f = nb[k];
-        if (!f) return;
-        L.circleMarker([f.lat, f.lon], { radius: 8, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
-          .addTo(m.map).bindTooltip(label + ": " + f.name, { permanent: true, direction: "top" });
-        pts.push([f.lat, f.lon]);
-      });
-      if (pts.length > 1) m.map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 });
-    }, 0);
+    setTimeout(() => addNearby(showMap(mapDiv, c.latitude, c.longitude), c), 0);
   }
 
   const text = section("نص البلاغ كما كتبه المبلّغ");

@@ -192,6 +192,7 @@ let coords = null;      // the confirmed location
 let accuracy = null;
 let pending = null;     // location chosen in the editor, not confirmed yet
 let mapObj = null;
+let manualChosen = false;   // true once the person confirmed a manual location
 
 const LOC_STATES = {
   loading: "جارٍ تحديد موقعك…",
@@ -229,21 +230,20 @@ function paintMeta() {
 
 let nearbyCall = 0;
 async function showNearby(lat, lon) {
-  const box = document.getElementById("nearby");
+  const box = $("nearby");
   const mine = ++nearbyCall;
+  box.hidden = true;
+  box.replaceChildren();
   try {
     const r = await fetch("/nearby?lat=" + lat + "&lon=" + lon);
     if (!r.ok || mine !== nearbyCall) return;
     const d = await r.json();
+    if (mine !== nearbyCall) return;
     const line = (label, x) => x ? label + ": " + x.name + " (حوالي " + x.distance_km + " كم)" : null;
     const lines = [line("أقرب مستشفى", d.hospital), line("أقرب مركز أمني", d.police)].filter(Boolean);
-    if (!lines.length) { box.hidden = true; return; }
-    box.replaceChildren();
-    lines.forEach((t) => { const p = document.createElement("p"); p.textContent = t; box.append(p); });
-    const note = document.createElement("p");
-    note.className = "muted";
-    note.textContent = "معلومة تقريبية من OpenStreetMap للعلم فقط، ولا تغني عن الاتصال بأرقام الطوارئ.";
-    box.append(note);
+    if (!lines.length) return;
+    lines.forEach((t) => box.append(el("p", "", t)));
+    box.append(el("p", "muted", "ابقَ في مكان آمن إلى حين وصول المساعدة. المعلومة تقريبية من OpenStreetMap."));
     box.hidden = false;
   } catch (e) { box.hidden = true; }
 }
@@ -271,7 +271,8 @@ function deviceLocation(thenClose) {
   if (!navigator.geolocation) { deniedLocation(); return; }
   navigator.geolocation.getCurrentPosition(
     (p) => {
-      if (!coords || coords.source === "device" || thenClose) {
+      const editing = !$("loc-editor").hidden;
+      if (thenClose || (!manualChosen && !editing && (!coords || coords.source === "device"))) {
         commit(p.coords.latitude, p.coords.longitude, "device", null, p.coords.accuracy);
         if (thenClose) closeEditor(true);
       }
@@ -291,6 +292,7 @@ function deniedLocation() {
 function openEditor(focusSearch) {
   $("loc-editor").hidden = false;
   $("loc-edit").setAttribute("aria-expanded", "true");
+  if (mapObj) setTimeout(() => mapObj.map.invalidateSize(), 50);
   if (coords) showPending(coords.lat, coords.lon, null, true);
   if (focusSearch) $("other-q").focus();
 }
@@ -308,6 +310,7 @@ function showPending(lat, lon, name, silent) {
   const box = $("place-map");
   box.hidden = false;
   if (mapObj) {
+    mapObj.map.invalidateSize();
     mapObj.marker.setLatLng([lat, lon]);
     mapObj.map.setView([lat, lon], 16);
   } else {
@@ -354,12 +357,13 @@ async function searchPlace() {
 
 $("loc-edit").addEventListener("click", () => { $("loc-editor").hidden ? openEditor(false) : closeEditor(false); });
 $("loc-other").addEventListener("click", () => openEditor(true));
-$("loc-device").addEventListener("click", () => deviceLocation(true));
+$("loc-device").addEventListener("click", () => { manualChosen = false; deviceLocation(true); });
 $("other-search").addEventListener("click", searchPlace);
 $("other-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); searchPlace(); } });
 $("loc-cancel").addEventListener("click", () => closeEditor(false));
 $("loc-confirm").addEventListener("click", () => {
   if (!pending) return;
+  manualChosen = true;
   commit(pending.lat, pending.lon, "typed", pending.name, null);
   closeEditor(false);
 });
@@ -589,7 +593,5 @@ $("quick").addEventListener("click", () => {
   document.title = "";
   location.replace("about:blank");
 });
-
-
 
 if (current) showStatus(false); else deviceLocation(false);
