@@ -140,6 +140,8 @@ def tool_incident_classify(report_id):
 
 
 def tool_facility_nearest_find(report_id, agency=None):
+    if not agency:
+        agency = None  # fall back to the agencies chosen for this case
     r = get_report(report_id)
     if r is None:
         return {"error": "report not found"}
@@ -257,7 +259,7 @@ TOOLS = [
     make_tool(
         "facility_nearest_find",
         "Find the address and the nearest agency unit for the case location. Use when the location is available or changes.",
-        {"agency": {"type": "string", "description": "Optional: limit the search to one agency"}},
+        {"agency": {"type": ["string", "null"], "description": "Agency name, or null to use the case's agencies"}},
     ),
     make_tool(
         "followup_ask",
@@ -356,6 +358,10 @@ SYSTEM += (
     "Example: ما بعرف متى، بس كل شي بينكتب هون بوصل للمشغّل. "
 )
 
+SYSTEM += (
+    "The 'reason' field of every tool call must be written in simple Arabic only, never in English. "
+)
+
 
 def llm_call(messages):
     for attempt in range(3):
@@ -366,7 +372,7 @@ def llm_call(messages):
                 messages=messages,
                 tools=TOOLS,
                 tool_choice="auto",
-                reasoning_effort="medium",
+                reasoning_effort="low",
             )
             print(f"[llm] ok in {time.time() - started:.1f}s")
             return resp
