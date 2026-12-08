@@ -115,9 +115,19 @@ def reporter_page():
     return FileResponse("static/report.html")
 
 
+START_TIME = time.time()
+
+
 @app.get("/health")
 def health():
-    return {"message": "Mu'een is running"}
+    conn = get_connection()
+    n = conn.execute("SELECT COUNT(*) AS n FROM reports").fetchone()["n"]
+    conn.close()
+    return {
+        "db_path": os.getenv("DB_PATH", "(not set)"),
+        "reports": n,
+        "uptime_seconds": int(time.time() - START_TIME),
+    }
 
 
 @app.get("/reverse")
