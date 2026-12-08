@@ -250,9 +250,8 @@ function renderDetail(c) {
     bd.textContent = c.latitude + ", " + c.longitude;
     coords.append("الإحداثيات: ", bd);
     mapSec.append(coords, mapDiv);
-    const link = el("a", "", "فتح الموقع في OpenStreetMap");
-    link.href = "https://www.openstreetmap.org/?mlat=" + c.latitude + "&mlon=" + c.longitude +
-      "#map=17/" + c.latitude + "/" + c.longitude;
+    const link = el("a", "", "فتح الموقع في الخرائط");
+    link.href = "https://www.google.com/maps?q=" + c.latitude + "," + c.longitude;
     link.target = "_blank";
     link.rel = "noopener";
     mapSec.append(link);
