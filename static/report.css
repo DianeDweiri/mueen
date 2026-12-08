@@ -121,10 +121,12 @@ input[type=text],textarea{width:100%;background:var(--bg);border:2px solid var(-
 .steps li.cur{border:2px solid var(--primary);color:var(--text);font-weight:700;background:var(--soft)}
 
 /* chat part <3 */
-.chat{display:flex;flex-direction:column;gap:.6rem;margin:1rem 0}
-.bubble{max-width:85%;padding:.6rem .9rem;border-radius:16px;border:2px solid var(--border);background:var(--card)}
-.bubble.agent{align-self:flex-start;border-inline-start:6px solid var(--primary)}
-.bubble.reporter,.bubble.user{align-self:flex-end;background:var(--soft);border-color:var(--primary)}
+.chat{display:flex;flex-direction:column;gap:.7rem;margin:1rem 0;padding:.8rem;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.chat:empty{display:none}
+.bubble{display:flex;flex-direction:column;gap:.15rem;max-width:85%;padding:.6rem .9rem;border-radius:16px;border:2px solid var(--border);background:var(--bg)}
+.bubble .who{font-size:.8rem;font-weight:700;color:var(--muted)}
+.bubble.agent{align-self:flex-end;border-inline-start:6px solid var(--primary)}
+.bubble.me{align-self:flex-start;background:var(--soft);border-color:var(--primary)}
 .typing{color:var(--muted);margin:.2rem 0 1rem}
 
 /* skippable question */

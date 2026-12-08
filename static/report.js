@@ -431,9 +431,10 @@ function paintSteps(done) {
 }
 
 function bubble(m) {
-  const b = el("div", "bubble " + m.sender);
-  b.append(el("span", "sr-only", m.sender === "agent" ? "معين: " : "أنت: "));
-  b.append(document.createTextNode(m.text));
+  const mine = m.sender !== "agent";
+  const b = el("div", "bubble " + (mine ? "me" : "agent"));
+  b.append(el("span", "who", mine ? "أنت" : "معين"));
+  b.append(el("span", "txt", m.text));
   return b;
 }
 
