@@ -128,3 +128,5 @@ ol.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6p
 .bubble.agent{align-self:flex-start;border-inline-start:4px solid var(--gold)}
 .bubble.reporter{align-self:flex-end;background:var(--sel-bg);color:var(--sel-ink);border-color:var(--sel-border)}
 .typing{color:var(--text2);font-style:italic;margin:0 0 8px}
+.nearby{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.7rem 1rem;margin:.6rem 0}
+.nearby p{margin:.2rem 0}

@@ -15,6 +15,7 @@ from agent import run_agent, fallback_to_operator, latest_free_id, mark_free_don
 import approval
 import email_tool
 import followup
+import places
 import support
 import tools
 
@@ -134,6 +135,13 @@ def health():
 def reverse(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
     key = ("rev", round(lat, 4), round(lon, 4))
     return {"address": cached_lookup(key, lambda: tools.reverse_geocode(lat, lon))}
+
+
+@app.get("/nearby")
+def nearby(request: Request, lat: float, lon: float):
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise HTTPException(status_code=422, detail="Bad coordinates")
+    return places.nearby(lat, lon)
 
 
 @app.get("/geocode")
@@ -339,6 +347,13 @@ def operator_case(report_id: int):
     conn.close()
     data["approval"] = approval.get_status(report_id, "notify_agency")
     data["update_approval"] = approval.get_status(report_id, "notify_update")
+    if data.get("latitude") is not None:
+        try:
+            lat, lon = data["latitude"], data["longitude"]
+            data["nearby"] = cached_lookup(("near", round(lat, 3), round(lon, 3)),
+                                           lambda: places.nearby(lat, lon))
+        except Exception:
+            data["nearby"] = None
     return data
 
 

@@ -1,53 +1,127 @@
+"""Nearest hospital and police station from OpenStreetMap (no API key needed).
+Coordinates are rounded to 3 decimals (about 100 m) before leaving the server.
+Tries several public Overpass servers, then falls back to Nominatim (also OSM data).
+If everything fails it returns None and keeps the reason in last_error."""
+import math
+import threading
+import time
+
 import requests
 
-from tools import distance_m
-
-OVERPASS_URLS = [
+SERVERS = (
     "https://overpass-api.de/api/interpreter",
+    "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
-]
-AMENITY = {"police": "police", "hospital": "hospital"}
-RADII_M = (5000, 20000)
-HEADERS = {"User-Agent": "mueen-competition-demo"}
+    "https://overpass.private.coffee/api/interpreter",
+)
+NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+KINDS = {"hospital": '["amenity"="hospital"]', "police": '["amenity"="police"]'}
+RADII = (8000, 30000)          
+CACHE_OK_SECONDS = 3600
+CACHE_FAIL_SECONDS = 60
+HEADERS = {"User-Agent": "MueenStudentDemo/1.0 (student competition project)"}
+_cache = {}
+_lock = threading.Lock()
+_nom_lock = threading.Lock()
+_nom_last = 0.0
+last_error = ""               
 
 
-def nearby(lat, lon, kind, radius_m):
-    amenity = AMENITY.get(kind)
-    if amenity is None:
-        return []
-    query = (
-        "[out:json][timeout:10];("
-        f'node["amenity"="{amenity}"](around:{radius_m},{lat},{lon});'
-        f'way["amenity"="{amenity}"](around:{radius_m},{lat},{lon});'
-        ");out center 40;"
-    )
-    for url in OVERPASS_URLS:
+def _km(lat1, lon1, lat2, lon2):
+    p = math.pi / 180
+    a = (math.sin((lat2 - lat1) * p / 2) ** 2
+         + math.cos(lat1 * p) * math.cos(lat2 * p) * math.sin((lon2 - lon1) * p / 2) ** 2)
+    return 6371 * 2 * math.asin(math.sqrt(a))
+
+
+def _fetch(lat, lon, kind, radius):
+    """Returns a list of elements. Raises RuntimeError if every Overpass server failed."""
+    global last_error
+    query = (f"[out:json][timeout:10];nwr{KINDS[kind]}"
+             f"(around:{radius},{lat},{lon});out center tags 40;")
+    errors = []
+    for url in SERVERS:
         try:
-            resp = requests.post(url, data={"data": query}, headers=HEADERS, timeout=8)
-            resp.raise_for_status()
-            elements = resp.json().get("elements", [])
-        except (requests.RequestException, ValueError):
+            r = requests.post(url, data={"data": query}, timeout=12, headers=HEADERS)
+            r.raise_for_status()
+            return r.json().get("elements", [])
+        except Exception as e:
+            errors.append(url.split("/")[2] + ": " + type(e).__name__ + " " + str(e)[:80])
+    last_error = " | ".join(errors)
+    raise RuntimeError(last_error)
+
+EXCLUDE = ("الدفاع المدني", "civil defense", "civil defence", "مركز صحي",
+           "health center", "health centre", "clinic", "عيادة")
+
+def _pick(elements, lat, lon):
+    best = None
+    for e in elements:
+        elat = e.get("lat", (e.get("center") or {}).get("lat"))
+        elon = e.get("lon", (e.get("center") or {}).get("lon"))
+        if elat is None or elon is None:
             continue
-        places = []
-        for el in elements:
-            tags = el.get("tags") or {}
-            point = el if "lat" in el else el.get("center")
-            if not point:
-                continue
-            name = tags.get("name:ar") or tags.get("name") or tags.get("name:en")
-            if not name:
-                name = "مستشفى (بلا اسم في الخريطة)" if kind == "hospital" else "مركز أمني (بلا اسم في الخريطة)"
-            d = distance_m(lat, lon, point["lat"], point["lon"])
-            places.append({"name": name, "distance_km": round(d / 1000, 2), "lat": point["lat"], "lon": point["lon"]})
-        return places
+        tags = e.get("tags") or {}
+        name = tags.get("name:ar") or tags.get("name") or tags.get("name:en")
+        if not name:
+            continue
+        if any(w in name.lower() for w in EXCLUDE):
+            continue
+        d = _km(lat, lon, elat, elon)
+        if best is None or d < best["distance_km"]:
+            best = {"name": name, "distance_km": round(d, 1), "lat": elat, "lon": elon,
+                    "source": "OpenStreetMap"}
+    return best
+
+
+def _nominatim(lat, lon, kind):
+    """Fallback: Nominatim structured search inside a box around the point."""
+    global _nom_last
+    for d in (0.1, 0.3):       # about 11 km, then about 33 km
+        with _nom_lock:        # throttle to 1 request per second
+            wait = 1.1 - (time.time() - _nom_last)
+            if wait > 0:
+                time.sleep(wait)
+            r = requests.get(NOMINATIM_URL, headers=HEADERS, timeout=10, params={
+                "amenity": kind, "format": "jsonv2", "limit": 20, "bounded": 1,
+                "viewbox": f"{lon - d},{lat + d},{lon + d},{lat - d}",
+                "accept-language": "ar,en"})
+            _nom_last = time.time()
+        r.raise_for_status()
+        elements = [{"lat": float(i["lat"]), "lon": float(i["lon"]),
+                     "tags": {"name": i.get("name") or i["display_name"].split(",")[0]}}
+                    for i in r.json() if i.get("lat") and i.get("lon")]
+        best = _pick(elements, lat, lon)
+        if best:
+            return best
     return None
 
 
 def nearest(lat, lon, kind):
-    for radius in RADII_M:
-        found = nearby(lat, lon, kind, radius)
-        if found is None:
-            return None
-        if found:
-            return min(found, key=lambda p: p["distance_km"])
-    return None
+    global last_error
+    lat, lon = round(float(lat), 3), round(float(lon), 3)
+    key = (lat, lon, kind)
+    now = time.time()
+    with _lock:
+        hit = _cache.get(key)
+        if hit and hit[0] > now:
+            return hit[1]
+    result = None
+    try:
+        for radius in RADII:
+            result = _pick(_fetch(lat, lon, kind, radius), lat, lon)
+            if result:
+                break
+    except Exception:
+        try:
+            result = _nominatim(lat, lon, kind)
+        except Exception as e:
+            last_error += " | nominatim: " + type(e).__name__ + " " + str(e)[:80]
+            result = None
+    ttl = CACHE_OK_SECONDS if result else CACHE_FAIL_SECONDS
+    with _lock:
+        _cache[key] = (now + ttl, result)
+    return result
+
+
+def nearby(lat, lon):
+    return {"hospital": nearest(lat, lon, "hospital"), "police": nearest(lat, lon, "police")}

@@ -238,6 +238,12 @@ function renderDetail(c) {
   grid.append(row("المبلّغ في خطر", yn(c.in_danger)));
   grid.append(row("الوقت", when(c.created_at)));
   grid.append(row("الموقع", c.latitude === null || c.latitude === undefined ? "لم يشاركه المبلّغ" : "على الخريطة أدناه"));
+  const nb = c.nearby || {};
+  const nbText = (x) => x ? x.name + " (حوالي " + x.distance_km + " كم)" : "غير متاح";
+  if (c.latitude !== null && c.latitude !== undefined) {
+    grid.append(row("أقرب مستشفى", nbText(nb.hospital)));
+    grid.append(row("أقرب مركز أمني", nbText(nb.police)));
+  }
   facts.append(grid);
   root.append(facts);
 
@@ -256,7 +262,19 @@ function renderDetail(c) {
     link.rel = "noopener";
     mapSec.append(link);
     root.append(mapSec);
-    setTimeout(() => showMap(mapDiv, c.latitude, c.longitude), 0);
+    setTimeout(() => {
+      const m = showMap(mapDiv, c.latitude, c.longitude);
+      if (!m || typeof L === "undefined") return;
+      const pts = [[c.latitude, c.longitude]];
+      [["hospital", "مستشفى", "#FF9E94"], ["police", "مركز أمني", "#8EC5F5"]].forEach(([k, label, color]) => {
+        const f = nb[k];
+        if (!f) return;
+        L.circleMarker([f.lat, f.lon], { radius: 8, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
+          .addTo(m.map).bindTooltip(label + ": " + f.name, { permanent: true, direction: "top" });
+        pts.push([f.lat, f.lon]);
+      });
+      if (pts.length > 1) m.map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 });
+    }, 0);
   }
 
   const text = section("نص البلاغ كما كتبه المبلّغ");

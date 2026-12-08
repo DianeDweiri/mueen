@@ -11,7 +11,7 @@
   <script>try{var t=localStorage.getItem("mueen_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
-  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <a class="skip" href="#main">الانتقال إلى المحتوى</a>
   <header class="top">
     <span class="brand"><img src="/static/logo.png" alt="معين" class="logo"></span>
     <span class="spacer"></span>
@@ -44,6 +44,7 @@
           </div>
           <p id="loc-address" class="loc-address"></p>
           <p id="loc-meta" class="muted small"></p>
+          <div id="nearby" class="nearby" hidden></div>
           <div class="row">
             <button id="loc-edit" type="button" class="btn ghost" aria-expanded="false" aria-controls="loc-editor">عرض الخريطة وتعديل الموقع</button>
             <button id="loc-other" type="button" class="btn ghost" aria-controls="loc-editor">الحادث في مكان آخر</button>
@@ -51,7 +52,7 @@
 
           <div id="loc-editor" class="editor" hidden>
             <button id="loc-device" type="button" class="btn ghost">استخدام موقعي الحالي</button>
-            <label for="other-q" class="lbl">أو ابحث عن شارع أو منطقة أو معلم</label>
+            <label for="other-q" class="lbl">أو البحث عن شارع أو منطقة أو معلم</label>
             <div class="search">
               <input id="other-q" type="text" maxlength="120" autocomplete="off" enterkeyhint="search">
               <button id="other-search" type="button" class="btn">بحث</button>

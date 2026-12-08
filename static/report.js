@@ -91,7 +91,7 @@ voiceBtn.addEventListener("click", () => {
   voiceOn = !voiceOn;
   voiceBtn.setAttribute("aria-pressed", String(voiceOn));
   if (voiceOn) {
-    say("تم تفعيل الإرشاد الصوتي. اختر نوع الحالة، ثم حدد الموقع، ثم أرسل البلاغ.");
+    say("تم تفعيل الإرشاد الصوتي. يُختار نوع الحالة، ثم يُحدَّد الموقع، ثم يُرسل البلاغ.");
     announce("تم تفعيل الإرشاد الصوتي");
   } else {
     try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
@@ -197,7 +197,7 @@ const LOC_STATES = {
   loading: "جارٍ تحديد موقعك…",
   ok: "تم تحديد الموقع",
   approx: "الموقع تقريبي، يرجى التأكد منه",
-  denied: "تعذّر الوصول إلى موقعك، حدد الموقع يدوياً",
+  denied: "تعذّر الوصول إلى الموقع، يُحدَّد الموقع يدوياً",
   manual: "تم تحديد الموقع يدوياً",
 };
 function setLocState(kind) {
@@ -227,10 +227,32 @@ function paintMeta() {
   meta.append(line);
 }
 
+let nearbyCall = 0;
+async function showNearby(lat, lon) {
+  const box = document.getElementById("nearby");
+  const mine = ++nearbyCall;
+  try {
+    const r = await fetch("/nearby?lat=" + lat + "&lon=" + lon);
+    if (!r.ok || mine !== nearbyCall) return;
+    const d = await r.json();
+    const line = (label, x) => x ? label + ": " + x.name + " (حوالي " + x.distance_km + " كم)" : null;
+    const lines = [line("أقرب مستشفى", d.hospital), line("أقرب مركز أمني", d.police)].filter(Boolean);
+    if (!lines.length) { box.hidden = true; return; }
+    box.replaceChildren();
+    lines.forEach((t) => { const p = document.createElement("p"); p.textContent = t; box.append(p); });
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = "معلومة تقريبية من OpenStreetMap للعلم فقط، ولا تغني عن الاتصال بأرقام الطوارئ.";
+    box.append(note);
+    box.hidden = false;
+  } catch (e) { box.hidden = true; }
+}
+
 async function commit(lat, lon, source, name, acc) {
   coords = { lat: lat, lon: lon, source: source };
   accuracy = acc || null;
   paintMeta();
+  showNearby(lat, lon);
   let addr = name;
   if (!addr) {
     $("loc-address").textContent = "جارٍ قراءة العنوان…";
@@ -262,7 +284,7 @@ function deniedLocation() {
   if (coords) { setLocState(coords.source === "device" ? "ok" : "manual"); return; }
   setLocState("denied");
   $("loc-address").textContent = "لم نتمكن من معرفة موقعك.";
-  tell("تعذّر الوصول إلى موقعك. حدد الموقع يدوياً بالبحث عن عنوان.");
+  tell("تعذّر الوصول إلى الموقع. يُحدَّد الموقع يدوياً بالبحث عن عنوان.");
   openEditor(true);
 }
 
@@ -309,18 +331,18 @@ async function searchPlace() {
   const q = $("other-q").value.trim();
   const out = $("other-results");
   out.replaceChildren();
-  if (q.length < 3) { out.append(el("p", "muted", "اكتب ثلاثة أحرف على الأقل")); return; }
+  if (q.length < 3) { out.append(el("p", "muted", "يلزم ثلاثة أحرف على الأقل")); return; }
   try {
     const r = await fetch("/geocode?q=" + encodeURIComponent(q));
     const d = await r.json();
-    if (!d.results.length) { out.append(el("p", "muted", "لم نجد هذا المكان، جرّب اسماً آخر")); return; }
+    if (!d.results.length) { out.append(el("p", "muted", "لم نجد هذا المكان، يمكن تجربة اسم آخر")); return; }
     announce("تم العثور على " + d.results.length + " نتائج");
     d.results.forEach((x) => {
       const b = el("button", "", x.name);
       b.type = "button";
       b.addEventListener("click", () => {
         showPending(x.lat, x.lon, x.name, false);
-        announce("تم اختيار: " + x.name + ". اضغط تأكيد الموقع.");
+        announce("تم اختيار: " + x.name + ". يُضغط زر تأكيد الموقع.");
         $("loc-confirm").focus();
       });
       out.append(b);
