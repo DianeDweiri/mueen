@@ -10,7 +10,7 @@ function showMap(el, lat, lon, onMove) {
     attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
   }).addTo(map);
   const icon = L.divIcon({ className: "pin", html: "<span></span>", iconSize: [22, 22], iconAnchor: [11, 11] });
-  const marker = L.marker([lat, lon], { icon: icon, draggable: !!onMove }).addTo(map);
+  const marker = L.marker([lat, lon], { icon: icon, draggable: !!onMove, keyboard: false, alt: "موقع البلاغ", title: "موقع البلاغ" }).addTo(map);
   if (onMove) {
     marker.on("dragend", () => {
       const p = marker.getLatLng();

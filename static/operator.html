@@ -3,37 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>لوحة المشغّل · معين</title>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="stylesheet" href="/static/theme-dark.css">
+  <meta name="color-scheme" content="light dark">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/static/console.css">
+  <script>try{var t=localStorage.getItem("mueen_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <title>لوحة المشغّل · معين</title>
 </head>
-<body class="dark">
+<body>
+  <a class="skip" href="#main">الانتقال إلى المحتوى</a>
+  <div id="sr" class="sr-only" role="status" aria-live="polite"></div>
   <header class="top">
-    <img src="/static/logo.png" alt="معين" class="logo">
-    <div class="title">لوحة المشغّل <span>أمين</span></div>
-    <div id="stats" class="stats"></div>
+    <span class="brand"><img src="/static/logo.png" alt="معين" class="logo"></span>
+    <span class="title">لوحة المشغّل</span>
+    <div id="stats" class="stats" aria-label="ملخص البلاغات"></div>
+    <span class="spacer"></span>
+    <button id="theme-btn" type="button" class="tool"></button>
+    <button id="logout" type="button" class="tool" hidden>خروج</button>
   </header>
-  <section id="gate" class="panel">
-    <label for="key">مفتاح المشغّل</label>
-    <input id="key" type="password" autocomplete="off">
-    <button id="enter">دخول</button>
-    <p id="gate-msg" class="msg"></p>
-  </section>
-  <main id="app" class="layout" hidden>
-    <section id="board">
-      <div class="bar"><h2>البلاغات</h2><span id="updated" class="muted"></span></div>
-      <div id="list"></div>
+  <main id="main" tabindex="-1">
+    <section id="gate" class="panel" aria-labelledby="gate-h">
+      <h1 id="gate-h" class="title">دخول المشغّل</h1>
+      <label class="lbl" for="key">مفتاح المشغّل</label>
+      <input id="key" type="password" autocomplete="off">
+      <button id="enter" type="button" class="btn">دخول</button>
+      <p id="gate-msg" class="msg" role="alert"></p>
     </section>
-    <section id="detail">
-      <button id="back" class="link">→ رجوع للبلاغات</button>
-      <div id="detail-empty" class="placeholder"><p>اختاري بلاغاً من القائمة لعرض تفاصيله<br>وقرار الإرسال</p></div>
-      <div id="detail-body"></div>
-    </section>
+    <div id="app" class="layout" hidden>
+      <section id="board" aria-labelledby="board-h">
+        <div class="bar"><h2 id="board-h">البلاغات</h2><span id="updated" class="muted small"></span></div>
+        <ul id="list" class="cases"></ul>
+      </section>
+      <section id="detail" aria-label="تفاصيل البلاغ">
+        <button id="back" type="button" class="btn ghost">العودة إلى البلاغات</button>
+        <div id="detail-empty" class="placeholder"><p>يُختار بلاغ من القائمة لعرض تفاصيله وقرار الإرسال.</p></div>
+        <div id="detail-body"></div>
+      </section>
+    </div>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/map.js"></script>
+  <script src="/static/ui.js"></script>
   <script src="/static/trace.js"></script>
   <script src="/static/operator.js"></script>
 </body>

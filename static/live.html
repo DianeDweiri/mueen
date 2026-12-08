@@ -3,31 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>مباشر · معين</title>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="stylesheet" href="/static/theme-dark.css">
+  <meta name="color-scheme" content="light dark">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/static/console.css">
+  <script>try{var t=localStorage.getItem("mueen_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <title>مباشر · معين</title>
 </head>
-<body class="dark">
+<body>
+  <a class="skip" href="#main">الانتقال إلى المحتوى</a>
+  <div id="sr" class="sr-only" role="status" aria-live="polite"></div>
   <header class="top">
-    <img src="/static/logo.png" alt="معين" class="logo">
-    <strong class="title">كيف يقرر معين</strong>
+    <span class="brand"><img src="/static/logo.png" alt="معين" class="logo"></span>
+    <span class="title">كيف يقرر معين</span>
     <span class="spacer"></span>
-    <span id="live-state" class="muted"></span>
+    <span id="live-state" class="muted small" role="status"></span>
+    <button id="theme-btn" type="button" class="tool"></button>
   </header>
-  <main class="live">
-    <section class="box" id="live-head"></section>
+  <main id="main" class="live" tabindex="-1">
+    <h1 class="sr-only">قرارات الوكيل مباشرة</h1>
+    <section class="box" id="live-head" aria-label="البلاغ الحالي"></section>
     <div class="live-cols">
       <div>
-        <section class="box"><h3>الموقع</h3><div id="live-map" class="map-box"></div></section>
-        <section class="box"><h3>المحادثة مع المبلّغ</h3><div id="live-chat"></div></section>
+        <section class="box"><h2>الموقع</h2><div id="live-map" class="map-box">لا موقع مشارك بعد</div></section>
+        <section class="box"><h2>المحادثة مع المبلّغ</h2><div id="live-chat"></div></section>
       </div>
-      <section class="box"><h3>قرارات الوكيل لحظة بلحظة</h3><div id="live-trace"></div></section>
+      <section class="box"><h2>قرارات الوكيل لحظة بلحظة</h2><div id="live-trace"></div></section>
     </div>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/map.js"></script>
+  <script src="/static/ui.js"></script>
   <script src="/static/trace.js"></script>
   <script src="/static/live.js"></script>
 </body>

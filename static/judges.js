@@ -9,9 +9,8 @@ function readKey() {
 
 function showKeyState() {
   const has = !!readKey();
-  keyState.textContent = has
-    ? "المفتاح محفوظ على هذا المتصفح، والصفحات التالية تفتح بدون طلبه."
-    : "اكتبوا المفتاح مرة واحدة.";
+  keyState.textContent = has ? "المفتاح محفوظ على هذا المتصفح. الصفحات التالية ستفتح بدون طلبه." 
+  : "يُكتب المفتاح مرة واحدة.";
   keyForm.hidden = has;
 }
 
@@ -36,7 +35,7 @@ document.getElementById("copy").addEventListener("click", async () => {
     await navigator.clipboard.writeText(document.getElementById("demo-text").textContent);
     msg.textContent = " تم النسخ";
   } catch (e) {
-    msg.textContent = " انسخوه يدوياً";
+    msg.textContent = " يُنسخ النص يدوياً";
   }
 });
 

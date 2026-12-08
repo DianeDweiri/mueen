@@ -1,18 +1,26 @@
 const KEY_NAME = "mueen_operator_key";
 const SEVC = { "حرجة": "crit", "عالية": "high", "متوسطة": "med", "منخفضة": "low" };
 const APPR = { pending: "بانتظار موافقة المشغّل", approved: "تمت الموافقة", rejected: "مرفوض" };
-const headBox = document.getElementById("live-head");
-const chatBox = document.getElementById("live-chat");
-const traceBox = document.getElementById("live-trace");
-const state = document.getElementById("live-state");
+const headBox = $("live-head");
+const chatBox = $("live-chat");
+const traceBox = $("live-trace");
+const state = $("live-state");
+const mapBox = $("live-map");
 const fixedId = new URLSearchParams(location.search).get("id");
+let liveMap = null;
 let shownId = null;
 let seen = 0;
+
+// a judge key saved by /judges is used for this session
+try {
+  const jk = localStorage.getItem("mueen_judge_key");
+  if (jk && !sessionStorage.getItem(KEY_NAME)) sessionStorage.setItem(KEY_NAME, jk);
+} catch (e) { /* storage blocked */ }
 
 function getKey() {
   let k = sessionStorage.getItem(KEY_NAME);
   if (!k) {
-    k = (window.prompt("مفتاح المشغّل") || "").trim();
+    k = (window.prompt("مفتاح المشغّل أو مفتاح التجربة") || "").trim();
     sessionStorage.setItem(KEY_NAME, k);
   }
   return k;
@@ -31,16 +39,20 @@ function paint(c) {
     seen = 0;
     shownId = c.id;
   }
-  const sev = tEl("span", "badge " + (SEVC[c.severity] || ""), c.severity || "لم تُصنَّف");
-  const parts = [tEl("h2", "", "بلاغ #" + c.id), sev,
-    tEl("span", "", c.incident_type || "النوع غير محدد"),
-    tEl("span", "muted", c.agencies || "—")];
-  if (APPR[c.approval]) parts.push(tEl("span", "badge appr " + c.approval, APPR[c.approval]));
-  const row = tEl("div", "card-head big");
-  row.append(...parts);
+  const row = el("div", "card-head big");
+  row.append(el("h2", "", "بلاغ #" + c.id));
+  row.append(el("span", "badge " + (SEVC[c.severity] || "none"), c.severity || "لم تُصنَّف"));
+  row.append(el("span", "", c.incident_type || "النوع غير محدد"));
+  row.append(el("span", "muted", agList(c)));
+  if (APPR[c.approval]) row.append(el("span", "badge appr " + c.approval, APPR[c.approval]));
   headBox.replaceChildren(row);
 
-  chatBox.replaceChildren(...c.messages.map((m) => tEl("div", "bubble " + m.sender, m.text)));
+  chatBox.replaceChildren(...c.messages.map((m) => {
+    const b = el("div", "bubble " + m.sender);
+    b.append(el("strong", "small", m.sender === "agent" ? "معين: " : "المبلّغ: "));
+    b.append(document.createTextNode(m.text));
+    return b;
+  }));
 
   c.log.slice(seen).forEach((x) => {
     const s = renderStep(x);
@@ -51,6 +63,16 @@ function paint(c) {
     traceBox.lastElementChild.scrollIntoView({ behavior: "smooth", block: "end" });
   }
   seen = c.log.length;
+
+  if (c.latitude !== null && c.latitude !== undefined) {
+    if (!liveMap) {
+      mapBox.textContent = "";
+      liveMap = showMap(mapBox, c.latitude, c.longitude);
+    } else {
+      liveMap.marker.setLatLng([c.latitude, c.longitude]);
+      liveMap.map.setView([c.latitude, c.longitude], 16);
+    }
+  }
 }
 
 async function tick() {
@@ -64,7 +86,7 @@ async function tick() {
     paint(await api("/operator/cases/" + id));
     state.textContent = "مباشر";
   } catch (e) {
-    state.textContent = e.message === "401" ? "المفتاح غير صحيح، حدّثي الصفحة" : "نعيد المحاولة…";
+    state.textContent = e.message === "401" ? "المفتاح غير صحيح، تُحدَّث الصفحة لإعادة الإدخال" : "إعادة المحاولة…";
   }
 }
 
