@@ -135,3 +135,9 @@ input[type=text],textarea{width:100%;background:var(--bg);border:2px solid var(-
 .yn .skip-q{border-style:dashed;font-weight:500;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+:root[data-theme="dark"] .brand{background:#fff;border-radius:12px;padding:4px 10px;display:inline-flex;align-items:center}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .brand{background:#fff;border-radius:12px;padding:4px 10px;display:inline-flex;align-items:center}
+}
