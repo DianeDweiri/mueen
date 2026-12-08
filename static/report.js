@@ -4,7 +4,7 @@ const STORE = "mueen_report";
 
 const CATS = [
   { value: "حريق", label: "حريق", icon: "fire" },
-  { value: "طبي", label: "طبي", icon: "medical" },
+  { value: "طبي", label: "حالة طبية", icon: "medical" },
   { value: "حادث سير", label: "حادث سير", icon: "car" },
   { value: "تهديد", label: "تهديد", icon: "threat" },
   { value: "سرقة/اقتحام", label: "سرقة أو اقتحام", icon: "door" },
@@ -12,15 +12,10 @@ const CATS = [
   { value: "تعاطي مخدرات", label: "مخدرات", icon: "pill" },
   { value: "أخرى", label: "أخرى", icon: "dots" },
 ];
-const FACTS = [
-  { key: "injuries", q: "هل يوجد مصابون؟" },
-  { key: "weapon", q: "هل استُخدم سلاح أو جرى التهديد به؟" },
-  { key: "in_danger", q: "هل هناك شخص في خطر الآن؟" },
-];
 const STAGES = {
   processing: { text: "نراجع حالتك الآن", done: 1 },
-  needs_answer: { text: "نحتاج جواباً قصيراً", done: 1 },
-  with_operator: { text: "وصل بلاغك إلى المشغّل وهو يراجعه الآن", done: 2 },
+  needs_answer: { text: "عندنا سؤال قصير، ويمكنك تخطيه", done: 1 },
+  with_operator: { text: "المشغّل يراجع بلاغك الآن", done: 2 },
   agency_notified: { text: "تم إبلاغ الجهة المختصة", done: 4 },
   closed: { text: "أُغلق البلاغ", done: 4 },
 };
@@ -91,7 +86,7 @@ voiceBtn.addEventListener("click", () => {
   voiceOn = !voiceOn;
   voiceBtn.setAttribute("aria-pressed", String(voiceOn));
   if (voiceOn) {
-    say("تم تفعيل الإرشاد الصوتي. يُختار نوع الحالة، ثم يُحدَّد الموقع، ثم يُرسل البلاغ.");
+    say("تم تفعيل الإرشاد الصوتي. يمكن اختيار نوع الحالة، ثم التأكد من الموقع، ثم إرسال البلاغ.");
     announce("تم تفعيل الإرشاد الصوتي");
   } else {
     try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
@@ -120,7 +115,7 @@ $("theme-btn").addEventListener("click", () => {
 });
 paintThemeButton();
 
-/* ---------- radio groups (categories, yes/no) ---------- */
+/* ---------- category choice ---------- */
 
 function radioGroup(container, items, onChange) {
   let value = null;
@@ -130,8 +125,8 @@ function radioGroup(container, items, onChange) {
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", "false");
     b.tabIndex = -1;
-    if (it.icon) b.append(icon(it.icon));
-    b.append(el("span", "", it.label));
+    if (it.icon) b.append(icon(it.icon, "cat"));
+    b.append(el("span", "lab", it.label));
     b.append(icon("check", "check"));
     container.append(b);
     return b;
@@ -168,23 +163,6 @@ function radioGroup(container, items, onChange) {
 }
 
 const category = radioGroup($("chips"), CATS, (v, it) => { if (v) say(it.label); });
-
-const factGroups = {};
-FACTS.forEach((f) => {
-  const card = el("div", "qcard");
-  const q = el("div", "qtext", f.q);
-  q.id = "q-" + f.key;
-  const yn = el("div", "yn");
-  yn.setAttribute("role", "radiogroup");
-  yn.setAttribute("aria-labelledby", q.id);
-  card.append(q, yn);
-  $("facts").append(card);
-  factGroups[f.key] = radioGroup(yn, [{ value: "yes", label: "نعم" }, { value: "no", label: "لا" }]);
-});
-function factValue(key) {
-  const v = factGroups[key].get();
-  return v === "yes" ? true : v === "no" ? false : null;
-}
 
 /* ---------- location ---------- */
 
@@ -393,10 +371,6 @@ async function send() {
   if (sending) return;
   $("form-msg").hidden = true;
   const text = $("text").value.trim();
-  if (!text && !category.get()) {
-    formError("يُرجى اختيار نوع الحالة أو كتابة سطر قصير.", $("chips").querySelector('[tabindex="0"]'));
-    return;
-  }
   if (!coords) {
     formError("لم يتحدد موقع الحادث بعد. يُرجى الانتظار قليلاً أو اختيار الموقع يدوياً.", null);
     openEditor(true);
@@ -408,13 +382,13 @@ async function send() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        category: category.get(),
+        category: category.get() || "أخرى",
         text: text || null,
         latitude: coords.lat,
         longitude: coords.lon,
-        injuries: factValue("injuries"),
-        weapon: factValue("weapon"),
-        in_danger: factValue("in_danger"),
+        injuries: null,
+        weapon: null,
+        in_danger: null,
         location_source: coords.source,
       }),
     });
@@ -441,6 +415,7 @@ let rendered = 0;
 let lastStage = null;
 let waitingReply = null;
 let agentSeen = 0;
+let skippedQ = null;    // the question the person chose to skip
 
 function paintSteps(done) {
   const ol = $("steps");
@@ -493,10 +468,10 @@ async function refresh() {
     if (!wait) waitingReply = null;
     agentSeen = agentCount;
 
-    const need = s.stage === "needs_answer";
-    if (need && $("answer-box").hidden) announce("هناك سؤال يحتاج جواباً: " + (s.open_question || ""));
+    const need = s.stage === "needs_answer" && (s.open_question || "") !== skippedQ;
+    if (need && $("answer-box").hidden) announce("سؤال قصير، ويمكنك تخطيه: " + (s.open_question || ""));
     $("answer-box").hidden = !need;
-    if (need) $("aq").textContent = s.open_question || "نحتاج جواباً قصيراً";
+    if (need) $("aq").textContent = s.open_question || "سؤال قصير";
     $("msg-text").disabled = s.stage === "closed";
     $("msg-send").disabled = s.stage === "closed";
     $("status-msg").hidden = true;
@@ -529,6 +504,11 @@ async function answer(yes) {
 }
 $("yes").addEventListener("click", () => answer(true));
 $("no").addEventListener("click", () => answer(false));
+$("skip").addEventListener("click", () => {
+  skippedQ = $("aq").textContent;
+  $("answer-box").hidden = true;
+  announce("تم تخطي السؤال. يمكنك كتابة رسالة إن أردت.");
+});
 
 $("msg-send").addEventListener("click", async () => {
   const text = $("msg-text").value.trim();
@@ -565,13 +545,14 @@ function showStatus(announceReceipt) {
   $("rid").textContent = "#" + current.id;
   rendered = 0;
   lastStage = null;
+  skippedQ = null;
   $("chat").replaceChildren();
   refresh();
   clearInterval(timer);
   timer = setInterval(refresh, 3000);
   if (announceReceipt) {
     $("h-status").focus();
-    tell("تم استلام بلاغك. رقم البلاغ " + current.id + ".");
+    tell("وصلنا بلاغك. رقم البلاغ " + current.id + ". ابقَ في مكان آمن.");
   }
 }
 
