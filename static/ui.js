@@ -30,7 +30,7 @@ function announce(text) {
   setTimeout(() => { sr.textContent = text; }, 60);
 }
 function agList(c) { return c.agencies ? c.agencies.split(",").join("، ") : "—"; }
-// theme toggle shared by all console pages
+
 (function () {
   const btn = $("theme-btn");
   if (!btn) return;

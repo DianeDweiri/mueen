@@ -15,7 +15,7 @@ const SOURCE_AR = {
   fallback: "مسار احتياطي",
 };
 const SOURCE_ICON = { agent: "info", code: "check", operator: "check", fallback: "warn" };
-// tools the agent chooses to call, but whose result comes from fixed code rules
+
 const RESULT_BY_CODE = new Set([
   "incident_classify", "update_case", "followup_ask", "notify_agency", "facility_nearest_find",
 ]);
@@ -63,7 +63,6 @@ function traceInfo(x) {
   return { label: d, source: "code" };
 }
 
-// the source is always written as text (tag), never shown by color alone
 function renderStep(x) {
   const info = traceInfo(x);
   const item = el("div", "trace-item " + info.source);

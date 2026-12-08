@@ -568,6 +568,6 @@ $("quick").addEventListener("click", () => {
   location.replace("about:blank");
 });
 
-/* ---------- start ---------- */
+
 
 if (current) showStatus(false); else deviceLocation(false);
