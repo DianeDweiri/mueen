@@ -56,15 +56,9 @@ def init_db():
             text TEXT NOT NULL
         )
     """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS facilities (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            agency TEXT NOT NULL,
-            latitude REAL NOT NULL,
-            longitude REAL NOT NULL
-        )
-    """)
+
+    """Empty every case table and restart the ids."""
+
     conn.execute("""
         CREATE TABLE IF NOT EXISTS approvals (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -99,7 +93,6 @@ def init_db():
 
     conn.commit()
     conn.close()
-    seed_facilities()
 
 def log_step(report_id, decision, tool, result, reasoning):
     conn = get_connection()
@@ -113,39 +106,9 @@ def log_step(report_id, decision, tool, result, reasoning):
     conn.commit()
     conn.close()
 
-SIMULATED_FACILITIES = [
-    ("وحدة أمن تجريبية 1", "الأمن العام", 32.5560, 35.8470),
-    ("وحدة أمن تجريبية 2", "الأمن العام", 32.5400, 35.8700),
-    ("وحدة دفاع مدني تجريبية 1", "الدفاع المدني", 32.5520, 35.8600),
-    ("وحدة دفاع مدني تجريبية 2", "الدفاع المدني", 32.5700, 35.8300),
-    ("نقطة إسعاف تجريبية 1", "الإسعاف", 32.5480, 35.8550),
-    ("نقطة إسعاف تجريبية 2", "الإسعاف", 32.5350, 35.8400),
-    ("وحدة أمن تجريبية - عمّان", "الأمن العام", 31.9630, 35.9100),
-    ("وحدة دفاع مدني تجريبية - عمّان", "الدفاع المدني", 31.9500, 35.9250),
-    ("نقطة إسعاف تجريبية - عمّان", "الإسعاف", 31.9700, 35.8950),
-    ("وحدة أمن تجريبية - الزرقاء", "الأمن العام", 32.0728, 36.0880),
-    ("وحدة دفاع مدني تجريبية - الزرقاء", "الدفاع المدني", 32.0600, 36.1000),
-    ("نقطة إسعاف تجريبية - الزرقاء", "الإسعاف", 32.0800, 36.0700),
-    ("وحدة أمن تجريبية - العقبة", "الأمن العام", 29.5320, 35.0063),
-    ("وحدة دفاع مدني تجريبية - العقبة", "الدفاع المدني", 29.5250, 35.0150),
-    ("نقطة إسعاف تجريبية - العقبة", "الإسعاف", 29.5400, 34.9950),
-]
-
-
-def seed_facilities():
-    conn = get_connection()
-    have = {r["name"] for r in conn.execute("SELECT name FROM facilities")}
-    for f in SIMULATED_FACILITIES:
-        if f[0] not in have:
-            conn.execute(
-                "INSERT INTO facilities (name, agency, latitude, longitude) VALUES (?, ?, ?, ?)", f
-            )
-    conn.commit()
-    conn.close()
-
 
 def reset_cases():
-    """Empty every case table and restart the ids. Facilities stay."""
+    """Empty every case table and restart the ids."""
     conn = get_connection()
     for t in ("approvals", "questions", "messages", "activity_log", "reports"):
         conn.execute(f"DELETE FROM {t}")

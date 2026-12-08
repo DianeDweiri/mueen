@@ -92,32 +92,3 @@ def search_place(query):
         ]
     except (requests.RequestException, ValueError, KeyError):
         return []
-
-
-def facility_nearest_find(latitude, longitude, agency=None):
-    address = reverse_geocode(latitude, longitude)
-
-    conn = get_connection()
-    if agency:
-        rows = conn.execute(
-            "SELECT * FROM facilities WHERE agency = ?", (agency,)
-        ).fetchall()
-    else:
-        rows = conn.execute("SELECT * FROM facilities").fetchall()
-    conn.close()
-
-    best = None
-    best_d = None
-    for r in rows:
-        d = distance_m(latitude, longitude, r["latitude"], r["longitude"])
-        if best_d is None or d < best_d:
-            best_d = d
-            best = {"name": r["name"], "agency": r["agency"], "distance_m": round(d)}
-
-    return {
-        "address": address,
-        "address_found": address is not None,
-        "nearest_facility": best,
-        "facility_data": "simulated",
-        "source": "simulated",
-    }

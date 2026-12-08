@@ -163,20 +163,11 @@ def tool_facility_nearest_find(report_id, agency=None):
             "address": address,
             "source": "OpenStreetMap",
         }
-
-    fallback_agency = "الأمن العام" if kind == "police" else "الإسعاف"
-    sim = tools.facility_nearest_find(lat, lon, fallback_agency)
-    nearest = sim.get("nearest_facility")
-    if not nearest:
-        return {"found": False, "kind": kind, "reason": "no facility found", "address": address}
     return {
-        "found": True,
+        "found": False,
         "kind": kind,
-        "name": nearest["name"],
-        "distance_km": round(nearest["distance_m"] / 1000, 2),
         "address": address,
-        "source": "simulated",
-        "note": "OpenStreetMap gave no result: this is a simulated demo unit, not a real one",
+        "reason": "no result from OpenStreetMap right now",
     }
 
 
@@ -290,7 +281,7 @@ TOOLS = [
     ),
     make_tool(
         "facility_nearest_find",
-        "Find the nearest police station (for the Public Security agency) or the nearest hospital (for the Civil Defense or the Ambulance) to the case location. The result says whether it came from OpenStreetMap or from a simulated demo list. Use when the location is available or changes.",
+        "Find the nearest police station (for the Public Security agency) or the nearest hospital (for the Civil Defense or the Ambulance) to the case location. The result comes from OpenStreetMap; if nothing was found it says so. Use when the location is available or changes.",
         {"agency": {"type": ["string", "null"], "description": "Agency name, or null to use the case's agencies"}},
     ),
     make_tool(
@@ -392,7 +383,7 @@ SYSTEM += (
 
 SYSTEM += (
     "The 'reason' field of every tool call must be written in simple Arabic only, never in English. "
-    "When you mention the nearest unit, say where the result came from: if its source is simulated, say it is a simulated demo unit. "
+    "When you mention the nearest unit, say it comes from OpenStreetMap. If no unit was found, say so and never invent one. "
 )
 
 
