@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>معين · بلاغ صامت</title>
+  <title>بلاغ صامت، ومساندة حاضرة</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="/static/report.css">
+  <link rel="stylesheet" href="/static/report.css?v=3">
   <script>try{var t=localStorage.getItem("mueen_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -25,16 +25,15 @@
 
     <section id="form-view" aria-labelledby="h-form">
       <h1 id="h-form">بلاغ صامت</h1>
-      <p class="lead">بدون مكالمة وبدون تسجيل دخول.</p>
-      <p class="notice"><span data-icon="info"></span><span>نسخة تجريبية، ولا تغني عن الاتصال بأرقام الطوارئ الرسمية.</span></p>
+      <p class="lead">بدون مكالمة. اختر ما يحدث إن أمكن، وتأكد من الموقع، ثم اضغط إرسال.</p>
 
       <section class="group" aria-labelledby="cat-label">
-        <h2 id="cat-label"><span class="num" aria-hidden="true">1</span>ما نوع الحالة؟</h2>
+        <h2 id="cat-label">ما الذي يحدث؟ <span class="optional">(اختياري)</span></h2>
         <div id="chips" class="chips" role="radiogroup" aria-labelledby="cat-label"></div>
       </section>
 
       <section class="group" aria-labelledby="loc-label">
-        <h2 id="loc-label"><span class="num" aria-hidden="true">2</span>موقع الحادث</h2>
+        <h2 id="loc-label">مكان الحادث</h2>
         <div class="card">
           <div id="loc-state" class="loc-state" data-state="loading">
             <span class="ico ico-loading" aria-hidden="true"></span>
@@ -68,22 +67,23 @@
         </div>
       </section>
 
-      <section class="group" aria-labelledby="more-label">
-        <h2 id="more-label"><span class="num" aria-hidden="true">3</span>تفاصيل (اختيارية)</h2>
-        <label for="text" class="lbl" style="margin-top:0">سطر قصير عمّا حدث</label>
+      <details class="more">
+        <summary>إضافة تفاصيل (اختياري)</summary>
+        <label for="text" class="lbl">سطر قصير عمّا حدث</label>
         <textarea id="text" rows="3" maxlength="1000"></textarea>
-        <div id="facts" style="margin-top:12px"></div>
-      </section>
+      </details>
 
       <p id="form-msg" class="alert" role="alert" hidden><span data-icon="warn"></span><span id="form-msg-text"></span></p>
 
       <div class="bar"><div class="inner">
         <button id="send" type="button" class="btn big" aria-busy="false"><span class="spin" aria-hidden="true"></span><span id="send-text">إرسال البلاغ</span></button>
+        <p class="fine">نسخة تجريبية، ولا تغني عن الاتصال بأرقام الطوارئ الرسمية.</p>
       </div></div>
     </section>
 
     <section id="status-view" hidden aria-labelledby="h-status">
-      <h1 id="h-status" tabindex="-1">تم استلام بلاغك</h1>
+      <h1 id="h-status" tabindex="-1">وصلنا بلاغك</h1>
+      <p class="calm">ابقَ في مكان آمن قدر الإمكان. نراجع بلاغك الآن، وقد نسألك سؤالاً قصيراً يمكنك تخطيه.</p>
       <p class="receipt">رقم البلاغ: <span id="rid" class="rid"></span></p>
       <div class="stage"><span id="stage-text"></span></div>
       <ol id="steps" class="steps" aria-label="مراحل البلاغ"></ol>
@@ -96,6 +96,7 @@
         <div class="yn">
           <button id="yes" type="button" class="opt">نعم</button>
           <button id="no" type="button" class="opt">لا</button>
+          <button id="skip" type="button" class="opt skip-q">تخطي</button>
         </div>
       </div>
 
@@ -112,6 +113,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/map.js?v=3"></script>
-  <script src="/static/report.js"></script>
+  <script src="/static/report.js?v=3"></script>
 </body>
 </html>

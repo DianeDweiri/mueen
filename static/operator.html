@@ -4,115 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>بلاغ صامت، ومساندة حاضرة</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="/static/report.css?v=3">
+  <link rel="stylesheet" href="/static/console.css">
   <script>try{var t=localStorage.getItem("mueen_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <title>لوحة المشغّل · معين</title>
 </head>
 <body>
   <a class="skip" href="#main">الانتقال إلى المحتوى</a>
+  <div id="sr" class="sr-only" role="status" aria-live="polite"></div>
   <header class="top">
     <span class="brand"><img src="/static/logo.png" alt="معين" class="logo"></span>
+    <span class="title">لوحة المشغّل</span>
+    <div id="stats" class="stats" aria-label="ملخص البلاغات"></div>
     <span class="spacer"></span>
-    <button id="theme-btn" type="button" class="tool"><span id="theme-icon"></span><span class="sr-only" id="theme-label">تبديل المظهر</span></button>
-    <button id="voice-btn" type="button" class="tool" aria-pressed="false" aria-label="الإرشاد الصوتي (اختياري)"><span data-icon="speaker"></span></button>
-    <button id="quick" type="button" class="tool">إغلاق سريع</button>
+    <button id="theme-btn" type="button" class="tool"></button>
+    <button id="logout" type="button" class="tool" hidden>خروج</button>
   </header>
-
-  <main id="main" class="wrap" tabindex="-1">
-    <div id="sr" class="sr-only" role="status" aria-live="polite"></div>
-
-    <section id="form-view" aria-labelledby="h-form">
-      <h1 id="h-form">بلاغ صامت</h1>
-      <p class="lead">بدون مكالمة. اختر ما يحدث إن أمكن، وتأكد من الموقع، ثم اضغط إرسال.</p>
-
-      <section class="group" aria-labelledby="cat-label">
-        <h2 id="cat-label">ما الذي يحدث؟ <span class="optional">(اختياري)</span></h2>
-        <div id="chips" class="chips" role="radiogroup" aria-labelledby="cat-label"></div>
-      </section>
-
-      <section class="group" aria-labelledby="loc-label">
-        <h2 id="loc-label">مكان الحادث</h2>
-        <div class="card">
-          <div id="loc-state" class="loc-state" data-state="loading">
-            <span class="ico ico-loading" aria-hidden="true"></span>
-            <span class="ico ico-ok" data-icon="check"></span>
-            <span class="ico ico-warn" data-icon="warn"></span>
-            <span id="loc-state-text">جارٍ تحديد موقعك…</span>
-          </div>
-          <p id="loc-address" class="loc-address"></p>
-          <p id="loc-meta" class="muted small"></p>
-          <div id="nearby" class="nearby" hidden></div>
-          <div class="row">
-            <button id="loc-edit" type="button" class="btn ghost" aria-expanded="false" aria-controls="loc-editor">عرض الخريطة وتعديل الموقع</button>
-            <button id="loc-other" type="button" class="btn ghost" aria-controls="loc-editor">الحادث في مكان آخر</button>
-          </div>
-
-          <div id="loc-editor" class="editor" hidden>
-            <button id="loc-device" type="button" class="btn ghost">استخدام موقعي الحالي</button>
-            <label for="other-q" class="lbl">أو البحث عن شارع أو منطقة أو معلم</label>
-            <div class="search">
-              <input id="other-q" type="text" maxlength="120" autocomplete="off" enterkeyhint="search">
-              <button id="other-search" type="button" class="btn">بحث</button>
-            </div>
-            <div id="other-results" class="results"></div>
-            <div id="place-map" class="map-box" role="group" aria-label="خريطة لتحديد الموقع. يمكن اختيار الموقع بالبحث النصي أيضاً" hidden></div>
-            <p id="pending-address" class="muted" aria-live="polite"></p>
-            <div class="row">
-              <button id="loc-confirm" type="button" class="btn" disabled>تأكيد الموقع</button>
-              <button id="loc-cancel" type="button" class="btn ghost">إلغاء</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <details class="more">
-        <summary>إضافة تفاصيل (اختياري)</summary>
-        <label for="text" class="lbl">سطر قصير عمّا حدث</label>
-        <textarea id="text" rows="3" maxlength="1000"></textarea>
-      </details>
-
-      <p id="form-msg" class="alert" role="alert" hidden><span data-icon="warn"></span><span id="form-msg-text"></span></p>
-
-      <div class="bar"><div class="inner">
-        <button id="send" type="button" class="btn big" aria-busy="false"><span class="spin" aria-hidden="true"></span><span id="send-text">إرسال البلاغ</span></button>
-        <p class="fine">نسخة تجريبية، ولا تغني عن الاتصال بأرقام الطوارئ الرسمية.</p>
-      </div></div>
+  <main id="main" tabindex="-1">
+    <section id="gate" class="panel" aria-labelledby="gate-h">
+      <h1 id="gate-h" class="title">دخول المشغّل</h1>
+      <label class="lbl" for="key">مفتاح المشغّل</label>
+      <input id="key" type="password" autocomplete="off">
+      <button id="enter" type="button" class="btn">دخول</button>
+      <p id="gate-msg" class="msg" role="alert"></p>
     </section>
-
-    <section id="status-view" hidden aria-labelledby="h-status">
-      <h1 id="h-status" tabindex="-1">وصلنا بلاغك</h1>
-      <p class="calm">ابقَ في مكان آمن قدر الإمكان. نراجع بلاغك الآن، وقد نسألك سؤالاً قصيراً يمكنك تخطيه.</p>
-      <p class="receipt">رقم البلاغ: <span id="rid" class="rid"></span></p>
-      <div class="stage"><span id="stage-text"></span></div>
-      <ol id="steps" class="steps" aria-label="مراحل البلاغ"></ol>
-
-      <div id="chat" class="chat" role="log" aria-label="المحادثة مع معين"></div>
-      <p id="typing" class="typing" hidden aria-hidden="true">معين يكتب…</p>
-
-      <div id="answer-box" class="qcard" hidden>
-        <p id="aq" class="qtext"></p>
-        <div class="yn">
-          <button id="yes" type="button" class="opt">نعم</button>
-          <button id="no" type="button" class="opt">لا</button>
-          <button id="skip" type="button" class="opt skip-q">تخطي</button>
-        </div>
-      </div>
-
-      <div class="group">
-        <label for="msg-text" class="lbl">رسالة إلى معين</label>
-        <textarea id="msg-text" rows="2" maxlength="500"></textarea>
-        <div class="row"><button id="msg-send" type="button" class="btn">إرسال الرسالة</button></div>
-      </div>
-
-      <p id="status-msg" class="alert" role="alert" hidden><span data-icon="warn"></span><span id="status-msg-text"></span></p>
-      <button id="new-btn" type="button" class="btn link">بدء بلاغ جديد</button>
-    </section>
+    <div id="app" class="layout" hidden>
+      <section id="board" aria-labelledby="board-h">
+        <div class="bar"><h2 id="board-h">البلاغات</h2><span id="updated" class="muted small"></span></div>
+        <ul id="list" class="cases"></ul>
+      </section>
+      <section id="detail" aria-label="تفاصيل البلاغ">
+        <button id="back" type="button" class="btn ghost">العودة إلى البلاغات</button>
+        <div id="detail-empty" class="placeholder"><p>يُختار بلاغ من القائمة لعرض تفاصيله وقرار الإرسال.</p></div>
+        <div id="detail-body"></div>
+      </section>
+    </div>
   </main>
-
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/map.js?v=3"></script>
-  <script src="/static/report.js?v=3"></script>
+  <script src="/static/ui.js"></script>
+  <script src="/static/trace.js"></script>
+  <script src="/static/operator.js"></script>
 </body>
 </html>
