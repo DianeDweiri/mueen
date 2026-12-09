@@ -173,3 +173,8 @@ fieldset.agencies legend{font-weight:700;padding:0;margin-bottom:.3rem}
 
 .nearby{background:var(--card,#fff);border:1px solid var(--border,#ccc);border-radius:12px;padding:.7rem 1rem;margin:.6rem 0}
 .nearby p{margin:.2rem 0}
+
+.finder{display:grid;gap:.5rem;margin:.5rem 0 .8rem}
+.finder input{width:100%;min-height:44px;padding:.5rem .8rem;border-radius:12px}
+.filters{display:flex;gap:.4rem;flex-wrap:wrap}
+.filters .btn[aria-pressed="true"]{border-width:3px;font-weight:700}

@@ -38,6 +38,16 @@ function yn(v) {
   return v ? "نعم" : "لا";
 }
 const needs = (c) => c.approval === "pending" || c.update_approval === "pending";
+const handled = (c) => c.status === "closed" ||
+  ((c.approval === "approved" || c.approval === "rejected") && c.update_approval !== "pending");
+let filterMode = "open";
+let searchId = "";
+const visible = (c) => {
+  if (searchId) return String(c.id).includes(searchId);
+  if (filterMode === "open") return !handled(c);
+  if (filterMode === "done") return handled(c);
+  return true;
+};
 const detailSig = (c) =>
   [c.approval, c.update_approval, c.severity, c.status, c.messages.length, c.log.length].join("|");
 
@@ -105,19 +115,19 @@ function sortCases(cases) {
   // waiting for approval first, then open before closed, then severity, then oldest first
   return cases.slice().sort((x, y) =>
     needs(y) - needs(x) ||
-    (x.status === "closed") - (y.status === "closed") ||
+    handled(x) - handled(y) ||
     (RANK[x.severity] ?? 4) - (RANK[y.severity] ?? 4) ||
     String(x.created_at).localeCompare(String(y.created_at)));
 }
 
 function renderStats(cases) {
-  const open = cases.filter((c) => c.status !== "closed");
+  const open = cases.filter((c) => !handled(c));
   const n = (f) => open.filter(f).length;
   const items = [
     ["pend", "بانتظار الموافقة", n(needs), "clock"],
     ["", "حرجة", n((c) => c.severity === "حرجة"), "warn"],
     ["", "عالية", n((c) => c.severity === "عالية"), "warn"],
-    ["", "مفتوحة", open.length, "info"],
+    ["", "بحاجة لقرار", open.length, "info"],
   ];
   stats.replaceChildren(...items.map(([cls, label, v, ic]) => {
     const s = el("span", "stat " + cls);
@@ -132,16 +142,18 @@ function renderStats(cases) {
 
 async function load() {
   try {
-    const cases = sortCases(await api("/operator/cases"));
-    const sig = cases.map((c) => [c.id, c.severity, c.approval, c.update_approval, c.status, c.summary].join("~")).join("|") + "|" + openId;
+    const all = sortCases(await api("/operator/cases"));
+    const cases = all.filter(visible);
+    const sig = cases.map((c) => [c.id, c.severity, c.approval, c.update_approval, c.status, c.summary].join("~")).join("|")
+      + "|" + openId + "|" + filterMode + "|" + searchId;
     if (sig !== listSig) {
       listSig = sig;
       const focusId = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.id;
       list.replaceChildren(...cases.map(card));
-      if (!cases.length) list.append(el("li", "muted", "لا توجد بلاغات بعد"));
+      if (!cases.length) list.append(el("li", "muted", searchId ? "لا يوجد بلاغ بهذا الرقم" : "لا توجد بلاغات في هذا القسم"));
       if (focusId) { const f = list.querySelector('[data-id="' + focusId + '"]'); if (f) f.focus(); }
     }
-    renderStats(cases);
+    renderStats(all);
     updated.textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-JO", { timeZone: "Asia/Amman" });
     if (openId !== null) refreshOpen();
   } catch (e) {
@@ -472,4 +484,17 @@ $("enter").addEventListener("click", submitKey);
 keyInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitKey(); });
 $("back").addEventListener("click", showList);
 logoutBtn.addEventListener("click", () => logout("تم الخروج"));
+$("find").addEventListener("input", (e) => {
+  searchId = e.target.value.replace(/\D/g, "");
+  listSig = "";
+  load();
+});
+document.querySelectorAll("#filters button").forEach((b) => {
+  b.addEventListener("click", () => {
+    filterMode = b.dataset.f;
+    document.querySelectorAll("#filters button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    listSig = "";
+    load();
+  });
+});
 if (sessionStorage.getItem(KEY_NAME)) start();

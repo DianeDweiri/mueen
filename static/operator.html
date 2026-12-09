@@ -32,6 +32,15 @@
     <div id="app" class="layout" hidden>
       <section id="board" aria-labelledby="board-h">
         <div class="bar"><h2 id="board-h">البلاغات</h2><span id="updated" class="muted small"></span></div>
+        <div class="finder">
+          <label class="sr-only" for="find">بحث برقم البلاغ</label>
+          <input id="find" type="search" inputmode="numeric" placeholder="بحث برقم البلاغ" autocomplete="off">
+          <div id="filters" class="filters" role="group" aria-label="تصفية البلاغات">
+            <button type="button" class="btn ghost" data-f="open" aria-pressed="true">بحاجة لقرار</button>
+            <button type="button" class="btn ghost" data-f="done" aria-pressed="false">تمت معالجتها</button>
+            <button type="button" class="btn ghost" data-f="all" aria-pressed="false">الكل</button>
+          </div>
+        </div>
         <ul id="list" class="cases"></ul>
       </section>
       <section id="detail" aria-label="تفاصيل البلاغ">
@@ -45,6 +54,6 @@
   <script src="/static/map.js?v=3"></script>
   <script src="/static/ui.js"></script>
   <script src="/static/trace.js"></script>
-  <script src="/static/operator.js"></script>
+  <script src="/static/operator.js?v=2"></script>
 </body>
 </html>
