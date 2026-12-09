@@ -252,19 +252,34 @@ async function commit(lat, lon, source, name, acc) {
     (acc ? ". دقة الموقع التقريبية: " + Math.round(acc) + " متراً." : "."));
 }
 
+let locWatch = null;
 function deviceLocation(thenClose) {
   setLocState("loading");
+  clearTimeout(locWatch);
   if (!navigator.geolocation) { deniedLocation(); return; }
+  let settled = false;
+  locWatch = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    deniedLocation();
+  }, 10000);
   navigator.geolocation.getCurrentPosition(
     (p) => {
+      clearTimeout(locWatch);
+      settled = true;
       const editing = !$("loc-editor").hidden;
-      if (thenClose || (!manualChosen && !editing && (!coords || coords.source === "device"))) {
+      if (thenClose || (!manualChosen && (!coords || (!editing && coords.source === "device")))) {
         commit(p.coords.latitude, p.coords.longitude, "device", null, p.coords.accuracy);
         if (thenClose) closeEditor(true);
       }
     },
-    () => deniedLocation(),
-    { enableHighAccuracy: true, timeout: 15000 }
+    () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(locWatch);
+      deniedLocation();
+    },
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
   );
 }
 function deniedLocation() {
@@ -375,6 +390,57 @@ function setSending(on) {
   $("send-text").textContent = on ? "جارٍ الإرسال…" : "إرسال البلاغ";
 }
 
+let reqId = null;
+function newReqId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+}
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+function waitOnline(maxMs) {
+  if (navigator.onLine !== false) return Promise.resolve();
+  return new Promise((res) => {
+    const done = () => { window.removeEventListener("online", done); clearTimeout(t); res(); };
+    const t = setTimeout(done, maxMs);
+    window.addEventListener("online", done);
+  });
+}
+function formNote(text) {
+  $("form-msg-text").textContent = text;
+  $("form-msg").hidden = false;
+}
+async function postReport(body) {
+  const delays = [0, 2000, 4000, 8000, 12000, 15000];
+  let last = null;
+  for (let i = 0; i < delays.length; i++) {
+    if (i > 0) {
+      formNote("تعذّر الإرسال، نعيد المحاولة تلقائياً (المحاولة " + (i + 1) + " من " + delays.length + ")…");
+      await sleep(delays[i]);
+    }
+    if (navigator.onLine === false) {
+      formNote("لا يوجد اتصال بالإنترنت. سيُرسَل بلاغك تلقائياً فور عودة الاتصال.");
+      await waitOnline(20000);
+    }
+    try {
+      const r = await fetch("/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Request-Id": reqId },
+        body: JSON.stringify(body),
+      });
+      if (r.ok) return await r.json();
+      if (r.status !== 429 && r.status < 500) {
+        const err = new Error(String(r.status));
+        err.fatal = true;
+        throw err;
+      }
+      last = new Error(r.status === 429 ? "rate" : String(r.status));
+    } catch (e) {
+      if (e.fatal) throw e;
+      last = e;
+    }
+  }
+  throw last || new Error("network");
+}
+
 async function send() {
   if (sending) return;
   $("form-msg").hidden = true;
@@ -385,26 +451,23 @@ async function send() {
     return;
   }
   setSending(true);
+  if (!reqId) reqId = newReqId();
+  const body = {
+    category: category.get() || "أخرى",
+    text: text || null,
+    latitude: coords.lat,
+    longitude: coords.lon,
+    injuries: null,
+    weapon: null,
+    in_danger: null,
+    location_source: coords.source,
+  };
   try {
-    const r = await fetch("/reports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        category: category.get() || "أخرى",
-        text: text || null,
-        latitude: coords.lat,
-        longitude: coords.lon,
-        injuries: null,
-        weapon: null,
-        in_danger: null,
-        location_source: coords.source,
-      }),
-    });
-    if (r.status === 429) throw new Error("rate");
-    if (!r.ok) throw new Error(String(r.status));
-    const data = await r.json();
+    const data = await postReport(body);
     current = { id: data.id, token: data.token };
-    try { sessionStorage.setItem(STORE, JSON.stringify(current)); } catch (e) { /* optional */ }
+    try { sessionStorage.setItem(STORE, JSON.stringify(current)); } catch (e) { }
+    reqId = null;
+    $("form-msg").hidden = true;
     buzz();
     showStatus(true);
   } catch (e) {
@@ -596,6 +659,7 @@ function resetAll() {
   clearInterval(timer);
   try { sessionStorage.removeItem(STORE); } catch (e) { /* optional */ }
   current = null;
+  reqId = null;
   setSending(false);
   $("status-view").hidden = true;
   $("form-view").hidden = false;
@@ -605,10 +669,16 @@ $("new-btn").addEventListener("click", () => {
   if (window.confirm("بدء بلاغ جديد؟ لن تتمكن من متابعة هذا البلاغ هنا.")) resetAll();
 });
 
+const SAFE_URL = "https://www.bbc.com/arabic";
 $("quick").addEventListener("click", () => {
+  clearInterval(timer);
+  try { window.speechSynthesis.cancel(); } catch (e) { }
+  try { sessionStorage.clear(); } catch (e) { }
+  try { localStorage.clear(); } catch (e) { }
+  current = null;
   document.body.replaceChildren();
-  document.title = "";
-  location.replace("about:blank");
+  document.title = "الأخبار";
+  location.replace(SAFE_URL);
 });
 
 if (current) showStatus(false); else deviceLocation(false);

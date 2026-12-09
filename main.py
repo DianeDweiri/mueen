@@ -165,8 +165,19 @@ def judges_page():
     return FileResponse("static/judges.html")
 
 
+_idem = {}
+_idem_lock = threading.Lock()
+
+
 @app.post("/reports", status_code=201)
-def create_report(report: ReportCreate, background: BackgroundTasks, request: Request):
+def create_report(report: ReportCreate, background: BackgroundTasks, request: Request,
+                  x_request_id: str = Header(default="")):
+    rid = x_request_id.strip()[:64]
+    if rid:
+        with _idem_lock:
+            hit = _idem.get(rid)
+        if hit:
+            return hit
     rate_limit(request)
     if not (report.text or report.category):
         raise HTTPException(status_code=422, detail="Write a short text or choose a category")
@@ -192,7 +203,13 @@ def create_report(report: ReportCreate, background: BackgroundTasks, request: Re
              {"sent": True, "kind": "received"}, "automatic acknowledgment sent by code on receipt")
 
     background.add_task(run_agent_safely, report_id)
-    return {"id": report_id, "token": token}
+    result = {"id": report_id, "token": token}
+    if rid:
+        with _idem_lock:
+            if len(_idem) >= 1000:
+                _idem.pop(next(iter(_idem)))
+            _idem[rid] = result
+    return result
 
 
 @app.get("/reports/{report_id}/status")
