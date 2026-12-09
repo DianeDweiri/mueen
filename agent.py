@@ -449,7 +449,7 @@ SYSTEM += (
 
 
 def llm_call(messages):
-    for attempt in range(3):
+    for attempt in range(4):
         started = time.time()
         try:
             resp = client.chat.completions.create(
@@ -462,7 +462,7 @@ def llm_call(messages):
             print(f"[llm] ok in {time.time() - started:.1f}s")
             return resp
         except RateLimitError:
-            wait = 3 * (attempt + 1)
+            wait = 8 * (attempt + 1)
             print(f"[llm] rate limit, waiting {wait}s")
             time.sleep(wait)
     raise RuntimeError("LLM rate limit: gave up after 3 tries")

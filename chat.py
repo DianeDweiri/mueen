@@ -79,19 +79,30 @@ def state_block(report_id):
     )
 
 
+CHAT_MODELS = [
+    ("llama-3.3-70b-versatile", {}),
+    ("openai/gpt-oss-20b", {"reasoning_effort": "low"}),
+    (agent.MODEL, {"reasoning_effort": "low"}),
+]
+
+
 def _llm(messages):
-    for attempt in range(3):
-        try:
-            resp = agent.client.chat.completions.create(
-                model=agent.MODEL,
-                messages=messages,
-                reasoning_effort="low",
-                max_completion_tokens=900,
-            )
-            return resp.choices[0].message.content or ""
-        except RateLimitError:
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError("LLM rate limit")
+    last = None
+    for model, extra in CHAT_MODELS:
+        for attempt in range(2):
+            try:
+                resp = agent.client.chat.completions.create(
+                    model=model, messages=messages,
+                    max_completion_tokens=900, **extra,
+                )
+                return resp.choices[0].message.content or ""
+            except RateLimitError as e:
+                last = e
+                time.sleep(1.5)
+            except Exception as e:
+                last = e
+                break
+    raise RuntimeError("LLM unavailable: " + type(last).__name__)
 
 
 def _parse(raw):
