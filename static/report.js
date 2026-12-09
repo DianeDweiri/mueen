@@ -21,6 +21,14 @@ const STAGES = {
 };
 const STEP_NAMES = ["استلام البلاغ", "مراجعة الحالة", "مراجعة المشغّل", "إبلاغ الجهة"];
 
+const LEVEL = {
+  "حرجة": { rank: 3, icon: "warn", text: "تقدير الحالة: أولوية قصوى، نتابعها بأسرع ما يمكن" },
+  "عالية": { rank: 2, icon: "warn", text: "تقدير الحالة: أولوية عالية" },
+  "متوسطة": { rank: 1, icon: "info", text: "تقدير الحالة: أولوية متوسطة" },
+  "منخفضة": { rank: 0, icon: "check", text: "تقدير الحالة: أولوية عادية" },
+};
+let lastSeverity = null;
+
 const ICONS = {
   fire: '<path d="M12 3c.8 3-2.5 4.5-2.5 8a2.5 2.5 0 0 0 5 0c0-.9-.3-1.6-.7-2.3C16.8 10 19 12.2 19 15.2A7 7 0 0 1 5 15.2C5 10.5 9.5 7.8 12 3z"/>',
   medical: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',
@@ -417,6 +425,30 @@ let waitingReply = null;
 let agentSeen = 0;
 let skippedQ = null;    // the question the person chose to skip
 
+function paintAssess(sev) {
+  const lv = LEVEL[sev];
+  if (!lv) {
+    $("assess-ic").replaceChildren(icon("info"));
+    $("assess-text").textContent = "نقيّم حالتك الآن";
+    $("assess-change").textContent = "يتحدّث التقدير كلما أضفت معلومة.";
+    return;
+  }
+  $("assess-ic").replaceChildren(icon(lv.icon));
+  $("assess-text").textContent = lv.text;
+  let note = "يتحدّث التقدير كلما أضفت معلومة.";
+  if (lastSeverity && lastSeverity !== sev) {
+    const before = LEVEL[lastSeverity];
+    note = before && lv.rank > before.rank
+      ? "ارتفعت الأولوية بناءً على ما ذكرته، ونتابعك بشكل أسرع."
+      : "تم تعديل التقدير، وما زلنا نتابع حالتك.";
+    tell(note);
+  } else if (lastSeverity === sev) {
+    note = "التقدير ثابت حالياً، وسنُحدّثه إن تغيّر شيء.";
+  }
+  $("assess-change").textContent = note;
+  lastSeverity = sev;
+}
+
 function paintSteps(done) {
   const ol = $("steps");
   ol.replaceChildren();
@@ -463,6 +495,7 @@ async function refresh() {
       lastStage = s.stage;
     }
     renderChat(s.messages);
+    paintAssess(s.severity);
     const agentCount = s.messages.filter((m) => m.sender === "agent").length;
     const wait = waitingReply && agentCount <= waitingReply.count && Date.now() - waitingReply.at < 45000;
     $("typing").hidden = !wait;
@@ -543,17 +576,19 @@ $("msg-send").addEventListener("click", async () => {
 function showStatus(announceReceipt) {
   $("form-view").hidden = true;
   $("status-view").hidden = false;
-  $("rid").textContent = "#" + current.id;
+  $("rid").textContent = current.id;
   rendered = 0;
   lastStage = null;
+  lastSeverity = null;
   skippedQ = null;
   $("chat").replaceChildren();
+  paintAssess(null);
   refresh();
   clearInterval(timer);
   timer = setInterval(refresh, 3000);
   if (announceReceipt) {
     $("h-status").focus();
-    tell("وصلنا بلاغك. رقم البلاغ " + current.id + ". ابقَ في مكان آمن.");
+    tell("وصلنا بلاغك. ابقَ في مكان آمن.");
   }
 }
 

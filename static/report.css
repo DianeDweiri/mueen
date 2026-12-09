@@ -143,3 +143,10 @@ input[type=text],textarea{width:100%;background:var(--bg);border:2px solid var(-
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) .brand{background:#fff;border-radius:12px;padding:4px 10px;display:inline-flex;align-items:center}
 }
+
+.assess{display:flex;gap:.7rem;align-items:flex-start;background:var(--soft);border:2px solid var(--primary);border-radius:14px;padding:.8rem 1rem;margin:0 0 1rem}
+.assess .ic{width:26px;height:26px;margin-top:.15rem}
+.assess p{margin:0}
+.assess .small{margin-top:.2rem}
+.ref{margin:.2rem 0 1rem;color:var(--muted)}
+.ref summary{cursor:pointer;min-height:44px;padding:.5rem 0}

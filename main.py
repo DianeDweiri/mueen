@@ -125,7 +125,6 @@ def health():
     n = conn.execute("SELECT COUNT(*) AS n FROM reports").fetchone()["n"]
     conn.close()
     return {
-        "db_path": os.getenv("DB_PATH", "(not set)"),
         "reports": n,
         "uptime_seconds": int(time.time() - START_TIME),
     }
@@ -222,6 +221,7 @@ def report_status(report_id: int, token: str):
     return {
         "id": report_id,
         "stage": stage,
+        "severity": r["severity"],
         "open_question": q["question"] if q else None,
         "messages": [dict(m) for m in msgs],
     }

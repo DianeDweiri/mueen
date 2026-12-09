@@ -7,7 +7,7 @@
   <title>بلاغ صامت، ومساندة حاضرة</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="/static/report.css?v=5">
+  <link rel="stylesheet" href="/static/report.css?v=6">
   <script>try{var t=localStorage.getItem("mueen_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
@@ -84,7 +84,19 @@
     <section id="status-view" hidden aria-labelledby="h-status">
       <h1 id="h-status" tabindex="-1">وصلنا بلاغك</h1>
       <p class="calm">ابقَ في مكان آمن قدر الإمكان. نراجع بلاغك الآن، وقد نسألك سؤالاً قصيراً يمكنك تخطيه.</p>
-      <p class="receipt">رقم البلاغ: <span id="rid" class="rid"></span></p>
+
+      <div id="assess" class="assess" aria-live="polite">
+        <span id="assess-ic"></span>
+        <div>
+          <p id="assess-text">نقيّم حالتك الآن</p>
+          <p id="assess-change" class="small muted">يتحدّث التقدير كلما أضفت معلومة.</p>
+        </div>
+      </div>
+      <details class="ref">
+        <summary>رقم المرجع</summary>
+        <p>رقم مرجع بلاغك: <span id="rid" class="rid"></span>. احتفظ به إن احتجت للمتابعة. تُراجَع البلاغات حسب الأولوية.</p>
+      </details>
+
       <div class="stage"><span id="stage-text"></span></div>
       <ol id="steps" class="steps" aria-label="مراحل البلاغ"></ol>
 
@@ -113,6 +125,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="/static/map.js?v=3"></script>
-  <script src="/static/report.js?v=4"></script>
+  <script src="/static/report.js?v=5"></script>
 </body>
 </html>
