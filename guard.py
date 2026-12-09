@@ -1,6 +1,7 @@
 import re
 
-MAX_LEN = 200
+MAX_LEN = 250
+AR = "\u0621-\u064A"
 
 
 def _norm(s):
@@ -9,14 +10,19 @@ def _norm(s):
     return s.replace("ى", "ي").replace("ة", "ه")
 
 
-
 PROMISES = [_norm(x) for x in [
-    "سيصل", "ستصل", "سيحضر", "ستحضر", "سنصل", "سنرسل", "وصلت", "في الطريق",
+    "سيصل", "ستصل", "سيحضر", "ستحضر", "سنصل", "سنرسل", "في الطريق",
     "خلال دقائق", "بعد دقائق", "تم ابلاغ", "تم إبلاغ", "ابلغنا", "أبلغنا",
     "تم ارسال", "تم إرسال", "ارسلنا", "أرسلنا", "تم التواصل", "اتصلنا",
-    "المساعدة قادمة", "اعدك", "أعدك", "اضمن", "لا تخف", "لا تقلق", "لا تخافي",
-    "لا تقلقي",
+    "المساعدة قادمة", "اعدك", "أعدك", "اضمن",
+    "لا تخف", "لا تخفي", "لا تخافي", "لا تخافوا", "لا تقلق", "لا تقلقي", "لا تقلقوا",
+    "ما تخاف", "ما تخافي", "ما تقلق", "ما تقلقي",
 ]]
+
+# "وصلت" alone is fine (وصلتني رسالتك). It is only a promise when help arrived.
+ARRIVAL = re.compile(
+    r"(?<![" + AR + r"])وصلت\s+(?:ال)?(?:مساعد|شرط|اسعاف|دفاع|فرق|قوات|سيار)"
+)
 
 INSTRUCTION_WORDS = {_norm(x) for x in [
     "خذ", "خذي", "تناول", "تناولي", "اشرب", "اشربي", "دواء", "اضغط", "اضغطي",
@@ -27,6 +33,12 @@ DIGITS = re.compile(r"[0-9\u0660-\u0669\u06F0-\u06F9]")
 EMOJI = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]")
 ARABIC_LETTER = re.compile(r"[\u0621-\u064A]")
 LATIN_LETTER = re.compile(r"[A-Za-z]")
+
+
+def _has_phrase(n, phrase):
+    pat = (r"(?<![" + AR + r"])[وفبل]?" + re.escape(phrase)
+           + r"(?:كم|ك|ني|نا|ه|ها)?(?![" + AR + r"])")
+    return re.search(pat, n) is not None
 
 
 def check_reply(text):
@@ -49,8 +61,10 @@ def check_reply(text):
         return False, "more than one question"
 
     n = _norm(t)
+    if ARRIVAL.search(n):
+        return False, "promise or status claim: help arrived"
     for p in PROMISES:
-        if p in n:
+        if _has_phrase(n, p):
             return False, "promise or status claim: " + p
     words = set(re.findall(r"[\u0621-\u064A]+", n))
     for w in INSTRUCTION_WORDS:

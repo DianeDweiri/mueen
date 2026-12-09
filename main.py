@@ -18,6 +18,7 @@ import followup
 import places
 import support
 import tools
+from chat import chat_safely
 
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -99,7 +100,7 @@ def run_agent_safely(report_id):
             log_step(report_id, "agent error", "none", {}, f"{type(e).__name__}: {str(e)[:200]}")
             fallback_to_operator(report_id)
         finally:
-            mark_free_done(report_id, upto)
+            pass
 
 
 def load_report(report_id, token):
@@ -259,20 +260,24 @@ def reporter_message(report_id: int, body: Message, background: BackgroundTasks)
     if n >= MAX_FREE_MESSAGES or (gap is not None and gap < MESSAGE_GAP_SECONDS):
         conn.close()
         raise HTTPException(status_code=429, detail="Too many messages")
-    conn.execute(
+    cq = conn.execute(
         "UPDATE questions SET answer = -1, answered_at = CURRENT_TIMESTAMP "
         "WHERE report_id = ? AND answer IS NULL",
         (report_id,),
     )
-    conn.execute(
+    had_q = cq.rowcount > 0
+    cm = conn.execute(
         "INSERT INTO messages (report_id, sender, text, kind) VALUES (?, 'reporter', ?, 'free')",
         (report_id, text),
     )
+    msg_id = cm.lastrowid
     conn.commit()
     conn.close()
     log_step(report_id, "reporter message", "none", {"chars": len(text)},
              "free text from the reporter")
-    background.add_task(run_agent_safely, report_id)
+    background.add_task(chat_safely, report_id, msg_id)
+    if had_q:
+        background.add_task(run_agent_safely, report_id)
     return {"ok": True}
 
 

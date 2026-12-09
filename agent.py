@@ -28,6 +28,38 @@ def get_report(report_id):
     return r
 
 
+import re
+
+SELF_HARM_NOTE = "⚠ المبلّغ كتب ما قد يدل على خطر على نفسه. يلزم مراجعة بشرية عاجلة."
+
+
+def _arnorm(s):
+    s = re.sub(r"[\u064B-\u065F\u0640]", "", s or "")
+    s = re.sub(r"[أإآ]", "ا", s)
+    return s.replace("ى", "ي").replace("ة", "ه").lower()
+
+
+SELF_HARM_WORDS = [_arnorm(w) for w in [
+    "اموت", "انتحر", "اقتل نفسي", "اذي نفسي", "اؤذي نفسي", "انهي حياتي",
+    "ما بدي اعيش", "مابدي اعيش", "kill myself", "suicide", "want to die",
+    "end my life", "hurt myself",
+]]
+
+
+def reporter_self_harm(report_id):
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT text FROM messages WHERE report_id = ? AND sender = 'reporter' "
+        "AND kind IN ('free', 'free_done')", (report_id,),
+    ).fetchall()
+    conn.close()
+    for row in rows:
+        t = _arnorm(row["text"])
+        if any(w in t for w in SELF_HARM_WORDS):
+            return True
+    return False
+
+
 def classify_case(r):
     text = r["text"] or r["category"] or ""
     pred = classifier.predict(text)
@@ -98,7 +130,7 @@ def case_snapshot(report_id):
     conn.close()
 
     free_lines = "\n".join(
-        f"  - {'NEW, no reply yet' if m['kind'] == 'free' else 'already handled'}: "
+        f"  - {'handled by the chat module'}: "
         f"<reporter_message>{clean(m['text'])}</reporter_message>"
         for m in reversed(free)
     ) or "  - none"
@@ -134,7 +166,7 @@ def tool_incident_classify(report_id):
     case = {
         "type": pred["type"],
         "unsure": pred["unsure"],
-        "suicide_flag": pred["suicide_flag"],
+        "suicide_flag": bool(pred["suicide_flag"]) or reporter_self_harm(report_id),
         "injuries": bool(r["injuries"]),
         "weapon": bool(r["weapon"]),
         "in_danger": bool(r["in_danger"]),
@@ -219,6 +251,8 @@ def tool_notify_agency(report_id, summary=""):
             return {"sent": False, "reason": nudge}
 
     conn = get_connection()
+    if reporter_self_harm(report_id) and SELF_HARM_NOTE not in summary:
+        summary = SELF_HARM_NOTE + "\n" + summary
     conn.execute("UPDATE reports SET summary = ? WHERE id = ?", (summary, report_id))
     conn.commit()
     conn.close()
@@ -440,6 +474,10 @@ def facts_now(report_id):
 
 
 def unanswered_free_message(report_id):
+    return False
+
+
+def pending_free_message(report_id):
     conn = get_connection()
     last_free = conn.execute(
         "SELECT MAX(id) FROM messages WHERE report_id = ? AND kind = 'free'", (report_id,)
@@ -500,7 +538,7 @@ def case_for_rules(report_id):
     return {
         "type": pred["type"],
         "unsure": pred["unsure"],
-        "suicide_flag": pred["suicide_flag"],
+        "suicide_flag": bool(pred["suicide_flag"]) or reporter_self_harm(report_id),
         "injuries": bool(r["injuries"]),
         "weapon": bool(r["weapon"]),
         "in_danger": bool(r["in_danger"]),
