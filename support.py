@@ -16,7 +16,8 @@ LIBRARY = {
 
 FALLBACK_ORDER = ["got_your_message", "still_with_you", "safe_place"]
 MAX_AGENT_MESSAGES = 20
-
+_blocked = {}
+MAX_REWRITES = 2
 
 def send_support(report_id, kind):
     text = LIBRARY.get(kind)
@@ -60,8 +61,18 @@ def send_chat(report_id, text):
 
     ok, reason = guard.check_reply(text)
     if not ok:
-        log_step(report_id, "chat reply blocked", "message_support_send",
-                 {"blocked": reason}, "the guard rejected the agent's text")
+        n = _blocked.get(report_id, 0) + 1
+        log_step(report_id, "chat reply blocked", "chat_reply",
+                 {"blocked": reason, "attempt": n}, "the guard rejected the agent's text")
+        if n <= MAX_REWRITES:
+            _blocked[report_id] = n
+            return {
+                "sent": False,
+                "blocked": True,
+                "reason": reason,
+                "instruction": "Write a NEW reply in your own words that avoids this problem.",
+            }
+        _blocked.pop(report_id, None)
         for kind in FALLBACK_ORDER:
             res = send_support(report_id, kind)
             if res.get("sent"):
@@ -75,11 +86,12 @@ def send_chat(report_id, text):
     ).fetchone()
     if dup:
         conn.close()
-        return {"sent": False, "reason": "already sent"}
+        return {"sent": False, "reason": "already sent: write it with different words"}
     conn.execute(
         "INSERT INTO messages (report_id, sender, text) VALUES (?, 'agent', ?)",
         (report_id, text.strip()),
     )
     conn.commit()
     conn.close()
+    _blocked.pop(report_id, None)
     return {"sent": True, "free_text": True}
