@@ -41,7 +41,17 @@ def _has_phrase(n, phrase):
     return re.search(pat, n) is not None
 
 
-def check_reply(text):
+ASKS_PLACE = [_norm(x) for x in [
+    "مكان الحادث", "مكان الحاده", "مكانك", "وين انت", "اين انت", "اين تقع",
+    "موقعك", "الموقع بالتحديد", "الموقع بالضبط", "عنوانك",
+]]
+
+KNOWLEDGE_CLAIMS = [_norm(x) for x in [
+    "ابلغت", "أبلغت", "علم المشغل", "المشغل يعرف", "المشغل عارف", "وصلت التفاصيل للمشغل",
+]]
+
+
+def check_reply(text, location_known=False):
     """Return (ok, reason). Reason is empty when the reply is allowed."""
     if not isinstance(text, str) or not text.strip():
         return False, "empty"
@@ -63,6 +73,11 @@ def check_reply(text):
     n = _norm(t)
     if ARRIVAL.search(n):
         return False, "promise or status claim: help arrived"
+    for k in KNOWLEDGE_CLAIMS:
+        if _has_phrase(n, k):
+            return False, "claims what the operator knows: " + k
+    if location_known and any(a in n for a in ASKS_PLACE):
+        return False, "asks for the place, but the location is already known"
     for p in PROMISES:
         if _has_phrase(n, p):
             return False, "promise or status claim: " + p

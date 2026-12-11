@@ -123,7 +123,8 @@ def _parse(raw):
 
 
 def _send(report_id, text):
-    ok, reason = guard.check_reply(text)
+    r = agent.get_report(report_id)
+    ok, reason = guard.check_reply(text, location_known=r["latitude"] is not None)
     if not ok:
         return False, reason
     text = text.strip()
