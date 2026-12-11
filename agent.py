@@ -60,6 +60,29 @@ def reporter_self_harm(report_id):
     return False
 
 
+MURDER_WORDS = [_arnorm(w) for w in [
+    "قتل", "مقتول", "قتيل", "ذبح", "murder", "killed", "homicide",
+]]
+
+
+def murder_reported(r):
+    parts = [r["text"] or ""]
+    conn = get_connection()
+    rows = conn.execute(
+        "SELECT text FROM messages WHERE report_id = ? AND sender = 'reporter' "
+        "AND kind IN ('free', 'free_done')", (r["id"],),
+    ).fetchall()
+    conn.close()
+    parts += [x["text"] for x in rows]
+    for p in parts:
+        t = _arnorm(p)
+        if "نفسي" in t:
+            continue
+        if any(w in t for w in MURDER_WORDS):
+            return True
+    return False
+
+
 def classify_case(r):
     text = r["text"] or r["category"] or ""
     pred = classifier.predict(text)
@@ -73,6 +96,8 @@ def classify_case(r):
         kw = finder(text) if finder else None
         if kw and (kw != pred["type"] or pred["unsure"]):
             pred["type"], pred["unsure"], source = kw, False, "keywords"
+    if murder_reported(r):
+        pred["type"], pred["unsure"], source = "جريمة قتل", False, "keywords"
     return pred, source
 
 

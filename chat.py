@@ -41,6 +41,8 @@ CHAT_SYSTEM = (
     "Never give medical, safety or evacuation instructions. "
     "Never say do not worry or do not be afraid. "
     "Ask at most one short question, and only about a fact that helps the operator. "
+    "If the report describes a killing or a serious crime, answer with calm seriousness, "
+    "never claim the operator knows details you were not told, and never repeat a question the person already answered. "
     "Example: صعب أحكي شو رح يصير، بس بلاغك وصل للمشغّل وأنا هون معك. "
     "Example: وصلتني رسالتك، وكل ما تكتبه يظهر للمشغّل. "
     "OUTPUT: return ONLY a JSON object, nothing else: "
@@ -74,6 +76,9 @@ def state_block(report_id):
         f"- operator decision: {ap_txt}\n"
         f"- case status: {st}\n"
         f"- location shared by reporter: {'yes' if r['latitude'] is not None else 'no'}\n"
+        f"- incident type per the rules: {r['incident_type'] or 'not classified yet'}\n"
+        "- the exact location is already known to the operator: do not ask where the incident is, "
+        "unless the person says it is somewhere else\n"
         "- info that helps the operator: exact place, whether anyone is hurt, "
         "whether a weapon is involved, whether the reporter is safe right now\n"
     )
