@@ -106,17 +106,19 @@ Operator console `/operator`, section **"Decision to send to the agency"**. It i
 ## 7. Architecture in brief
 
 ```
-Reporter page -> FastAPI -> Agent loop (LLM + 7 tools) -> Approval gate -> Operator console -> Brevo e-mail
-                              |                                  |
-                         SQLite (volume)             /live: decision trace
+Reporter page -> FastAPI -> Agent loop (LLM + tools) -> Approval gate -> Operator console -> Brevo e-mail
+                   |             |                                  |
+                   |        SQLite (volume)             /live: decision trace
+                   +-> chat.py (free chat with the reporter: model writes, code checks)
 ```
 
-- **Models:** the agent uses `openai/gpt-oss-120b` through Groq (tool calling). Chat replies use a separate model list (`llama-3.3-70b-versatile`, then `gpt-oss-20b`, then `gpt-oss-120b` as the last fallback) with its own rate-limit budget.
-- **Agent tools:** `incident_classify`, `facility_nearest_find` (OpenStreetMap), `followup_ask`, `notify_agency`, `message_support_send`, `update_case`, `chat_reply`; plus `notify_update`, requested by code after a severity rise.
-- **Code-side controls:** severity can rise but never fall; one follow-up question at most; a reply filter on the chat; report text treated as data (prompt-injection protection); request rate limiting; fallback to the operator.
+- **Agent model:** `openai/gpt-oss-120b` through Groq (tool calling), with low reasoning effort. It decides the next tool, when to ask a question, and when to request operator approval.
+- **Agent tools:** the seven tools registered in `TOOLS` (see `agent.py`): `incident_classify`, `facility_nearest_find` (OpenStreetMap), `followup_ask`, `notify_agency`, `message_support_send`, `update_case`, `chat_reply`; plus `notify_update`, requested by code after a severity rise.
+- **Free chat with the reporter** (`chat_reply`) is produced by a separate path (`chat.py`): the model writes the reply, the code checks it before it is shown, and after a rejection the model rewrites it twice before a fixed message is used. It has its own model list (`llama-3.3-70b-versatile`, then `gpt-oss-20b`, then `gpt-oss-120b` as the last fallback) and its own rate-limit budget.
+- **Code-side rules:** case type, severity and agencies are decided by rules in code, and the agent cannot lower severity. Also: one follow-up question at most, report text treated as data (prompt-injection protection), request rate limiting, and fallback to the operator.
 - Full details: the technical description PDF.
 
-Main files: `main.py` (API, operator auth), `agent.py` (agent loop, tools), `approval.py` (approval gate), `email_tool.py` (Brevo e-mail), `support.py` and `guard.py` (reassurance messages and reply filter), `classifier.py` and `rules.py` (case type and severity), `database.py` (SQLite), `static/` (the pages).
+Main files: `main.py` (API, operator auth), `agent.py` (agent loop, tools), `chat.py` (free chat path and reply check), `approval.py` (approval gate), `email_tool.py` (Brevo e-mail), `support.py` and `guard.py` (reassurance messages and reply filter), `classifier.py` and `rules.py` (case type and severity), `database.py` (SQLite), `static/` (the pages).
 
 ## 8. Testing so far
 
@@ -127,8 +129,7 @@ Main files: `main.py` (API, operator auth), `agent.py` (agent loop, tools), `app
 
 ## 9. Current scope and next steps
 
-- **Human decision by design:** the text classifier is a first-pass assistant, supported by the reporter's own category and keyword rules; the final decision is always made by the human operator. The suicide-risk model is still experimental and is being improved, so it never decides alone.
-- **Prototype alerts:** e-mails go to test inboxes in this version; connecting to the official agencies' channels is the next step.
+- **Human decision by design:** case type, severity and agencies come from rules in code, and the agent cannot lower severity. The types "murder" and "harassment" come from keyword rules only, because the trained model has no training examples for them; we chose rules on purpose, since these are dangerous cases that must never be missed, and they always need human review. The suicide-risk model is still experimental, so it never decides alone. The final decision is always made by the human operator.
 - **Nearest unit:** a suggestion based on OpenStreetMap, whose completeness varies by area; it is not a dispatch.
 - **Channels and speed:** web (works on any device); SMS or voice can be added later. The agent's decision takes about 10-15 seconds. Public Overpass servers can be slow, so the nearest-unit search tries several servers, then Nominatim, then says "no result" instead of inventing a unit.
 - **Future work:** link teams and patrols to the relevant centers, so the reporter can see the real distance to the closest team and follow its arrival.
