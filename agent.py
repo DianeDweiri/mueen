@@ -511,7 +511,7 @@ def llm_call(messages):
             wait = 8 * (attempt + 1)
             print(f"[llm] rate limit, waiting {wait}s")
             time.sleep(wait)
-    raise RuntimeError("LLM rate limit: gave up after 3 tries")
+    raise RuntimeError("LLM rate limit: gave up after 4 tries")
 
 
 def facts_now(report_id):
