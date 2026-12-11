@@ -67,6 +67,7 @@ def notify_agency(report_id):
     body = (
         "رسالة تجريبية من نظام معين (لا توجد جهة حقيقية)\n\n"
         f"رقم البلاغ: {report_id}\n"
+        f"النوع: {r['incident_type']}\n"
         f"الخطورة: {r['severity']}\n"
         f"النص: {r['text']}\n"
         f"الملخص: {r['summary']}\n"
@@ -123,6 +124,7 @@ def notify_update(report_id):
     body = (
         "تحديث على بلاغ سابق - رسالة تجريبية من نظام معين (لا توجد جهة حقيقية)\n\n"
         f"رقم البلاغ: {report_id}\n"
+        f"النوع: {r['incident_type']}\n"
         f"الخطورة الآن: {r['severity']}\n"
         f"إصابات: {r['injuries']} | سلاح: {r['weapon']} | في خطر: {r['in_danger']}\n"
         f"الموقع: {lat}, {lon}\n"
