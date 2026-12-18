@@ -214,6 +214,8 @@ def create_report(report: ReportCreate, background: BackgroundTasks, request: Re
 
 @app.get("/reports/{report_id}/status")
 def report_status(report_id: int, token: str):
+    import silence
+    silence.check()
     r = load_report(report_id, token)
     conn = get_connection()
     q = conn.execute(
@@ -327,10 +329,12 @@ class CaseEdit(BaseModel):
 
 @app.get("/operator/cases", dependencies=[Depends(require_operator)])
 def operator_cases():
+    import silence
+    silence.check()
     conn = get_connection()
     rows = conn.execute(
         f"""
-        SELECT id, created_at, status, severity, incident_type, agencies, summary
+        SELECT id, created_at, status, severity, incident_type, agencies, summary, silent
         FROM reports
         ORDER BY (status = 'closed'), {SEV_RANK}, created_at
         """

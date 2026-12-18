@@ -58,6 +58,7 @@ Environment variables (names only; values are never stored in the repo):
 | `JUDGE_KEY` | Separate demo key for judges, rotated after judging |
 | `DB_PATH` | SQLite path (on Railway: `/data/mueen.db` on a persistent volume) |
 | `ALLOW_RESET` | Disabled during judging |
+| `NO_ANSWER_SECONDS` | Seconds to wait for the reporter before escalating the case to the operator (default 60) |
 
 ## 4. Recommended first case (try this first)
 

@@ -25,7 +25,7 @@ function addNearby(m, c) {
   const nb = c.nearby || {};
   if (m.layer) m.layer.clearLayers(); else m.layer = L.layerGroup().addTo(m.map);
   const pts = [[c.latitude, c.longitude]];
-  [["hospital", "مستشفى", "#FF9E94"], ["police", "مركز أمني", "#8EC5F5"]].forEach(([k, label, color]) => {
+  [["hospital", "مستشفى", "#FF9E94"], ["police", "مركز أمني", "#8EC5F5"], ["fire_station", "دفاع مدني", "#F2C14E"]].forEach(([k, label, color]) => {
     const f = nb[k];
     if (!f) return;
     L.circleMarker([f.lat, f.lon], { radius: 8, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })

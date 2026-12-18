@@ -38,7 +38,7 @@ async function api(path) {
 function paintMap(c) {
   if (c.latitude === null || c.latitude === undefined) return;
   const nb = c.nearby || {};
-  const sig = [c.latitude, c.longitude, (nb.hospital || {}).name, (nb.police || {}).name].join("|");
+  const sig = [c.latitude, c.longitude, (nb.hospital || {}).name, (nb.police || {}).name, (nb.fire_station || {}).name].join("|");
   if (!liveMap) {
     mapBox.textContent = "";
     liveMap = showMap(mapBox, c.latitude, c.longitude);
@@ -52,7 +52,8 @@ function paintMap(c) {
   const nbText = (x) => x ? x.name + " (حوالي " + x.distance_km + " كم)" : "غير متاح";
   nearBox.replaceChildren(
     el("p", "", "أقرب مستشفى: " + nbText(nb.hospital)),
-    el("p", "", "أقرب مركز أمني: " + nbText(nb.police))
+    el("p", "", "أقرب مركز أمني: " + nbText(nb.police)),
+    ...(nb.fire_station ? [el("p", "", "أقرب مركز دفاع مدني: " + nbText(nb.fire_station))] : [])
   );
 }
 
@@ -74,6 +75,7 @@ function paint(c) {
   row.append(el("span", "", c.incident_type || "النوع غير محدد"));
   row.append(el("span", "muted", agList(c)));
   if (APPR[c.approval]) row.append(el("span", "badge appr " + c.approval, APPR[c.approval]));
+  if (c.silent) row.append(el("span", "badge crit", "لم يرد المبلّغ"));
   headBox.replaceChildren(row);
 
   chatBox.replaceChildren(...c.messages.map((m) => {

@@ -49,7 +49,7 @@ const visible = (c) => {
   return true;
 };
 const detailSig = (c) =>
-  [c.approval, c.update_approval, c.severity, c.status, c.messages.length, c.log.length].join("|");
+  [c.approval, c.update_approval, c.severity, c.status, c.silent, c.messages.length, c.log.length].join("|");
 
 async function api(path, options = {}) {
   const r = await fetch(path, {
@@ -97,6 +97,7 @@ function card(c) {
   const head = el("div", "card-head");
   head.append(el("span", "id", "#" + c.id), sevBadge(c.severity));
   if (APPROVAL[c.approval]) head.append(apprBadge(c.approval));
+  if (c.silent) head.append(el("span", "badge crit", "لم يرد المبلّغ"));
   if (c.update_approval === "pending") head.append(apprBadge("pending", "تحديث بانتظار الموافقة"));
   a.append(head);
   const meta = el("div", "meta");
@@ -144,7 +145,7 @@ async function load() {
   try {
     const all = sortCases(await api("/operator/cases"));
     const cases = all.filter(visible);
-    const sig = cases.map((c) => [c.id, c.severity, c.approval, c.update_approval, c.status, c.summary].join("~")).join("|")
+    const sig = cases.map((c) => [c.id, c.severity, c.approval, c.update_approval, c.status, c.silent, c.summary].join("~")).join("|")
       + "|" + openId + "|" + filterMode + "|" + searchId;
     if (sig !== listSig) {
       listSig = sig;
@@ -234,6 +235,7 @@ function renderDetail(c) {
   h.id = "detail-h";
   head.append(h, sevBadge(c.severity));
   if (APPROVAL[c.approval]) head.append(apprBadge(c.approval));
+  if (c.silent) head.append(el("span", "badge crit", "لم يرد المبلّغ"));
   root.append(head);
 
   const sumParts = buildSummary(c);
@@ -255,6 +257,7 @@ function renderDetail(c) {
   if (c.latitude !== null && c.latitude !== undefined) {
     grid.append(row("أقرب مستشفى", nbText(nb.hospital)));
     grid.append(row("أقرب مركز أمني", nbText(nb.police)));
+    if (nb.fire_station) grid.append(row("أقرب مركز دفاع مدني", nbText(nb.fire_station)));
   }
   facts.append(grid);
   root.append(facts);

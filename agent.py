@@ -144,6 +144,8 @@ def case_history(report_id):
     for q in qs:
         if q["answer"] is None:
             a = "no answer yet"
+        elif q["answer"] == -2:
+            a = "no answer: the reporter stayed silent and the case was sent to the operator"
         elif q["answer"] == -1:
             a = "answered in free text: read the reporter's messages"
         else:
@@ -244,7 +246,7 @@ def tool_facility_nearest_find(report_id, agency=None):
     lat, lon = r["latitude"], r["longitude"]
     case_agencies = [a for a in (r["agencies"] or "").split(",") if a]
     agency = agency or (case_agencies[0] if case_agencies else None)
-    kind = "police" if agency == "الأمن العام" else "hospital"
+    kind = {"الأمن العام": "police", "الدفاع المدني": "fire_station"}.get(agency, "hospital")
     address = tools.reverse_geocode(lat, lon)
 
     f = places.nearest(lat, lon, kind)

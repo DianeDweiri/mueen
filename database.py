@@ -80,7 +80,7 @@ def init_db():
         )
     """)
 
-    for col in ("severity TEXT", "summary TEXT", "agencies TEXT", "token TEXT", "incident_type TEXT", "location_source TEXT", "notified INTEGER DEFAULT 0"):
+    for col in ("severity TEXT", "summary TEXT", "agencies TEXT", "token TEXT", "incident_type TEXT", "location_source TEXT", "notified INTEGER DEFAULT 0", "silent INTEGER DEFAULT 0"):
         try:
             conn.execute(f"ALTER TABLE reports ADD COLUMN {col}")
         except sqlite3.OperationalError:

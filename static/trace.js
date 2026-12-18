@@ -55,6 +55,7 @@ function traceInfo(x) {
   if (d.startsWith("chat reply blocked")) return { label: "الفلتر منع رداً غير آمن", source: "code" };
   if (d.includes("stop refused")) return { label: "الكود رفض الإيقاف: الملف غير جاهز", source: "code" };
   if (d.startsWith("notify held")) return { label: "الكود أوقف الإرسال لفحص سؤال", source: "code" };
+  if (d === "no answer") return { label: "لم يرد المبلّغ: رُفع الملف للمشغّل", source: "code" };
   if (d === "paused") return { label: "إيقاف مؤقت بانتظار طرف", source: "code" };
   if (d.startsWith("agent error")) return { label: "خطأ في تشغيل الوكيل", source: "fallback" };
   if (/^step \d+: stop$/.test(d)) return { label: "الوكيل أنهى العمل بملخص", source: "agent" };

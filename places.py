@@ -15,7 +15,8 @@ SERVERS = (
     "https://overpass.private.coffee/api/interpreter",
 )
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
-KINDS = {"hospital": '["amenity"="hospital"]', "police": '["amenity"="police"]'}
+KINDS = {"hospital": '["amenity"="hospital"]', "police": '["amenity"="police"]',
+         "fire_station": '["amenity"="fire_station"]'}
 RADII = (8000, 30000)          
 CACHE_OK_SECONDS = 3600
 CACHE_FAIL_SECONDS = 60
@@ -55,7 +56,7 @@ EXCLUDE = ("الدفاع المدني", "civil defense", "civil defence", "مر�
            "check point", "checkpoint", "traffic", "سير", "حاجز", "نقطة تفتيش",
            "مركز طبي", "medical center", "medical centre")
 
-def _pick(elements, lat, lon):
+def _pick(elements, lat, lon, kind=None):
     best = None
     for e in elements:
         elat = e.get("lat", (e.get("center") or {}).get("lat"))
@@ -66,7 +67,7 @@ def _pick(elements, lat, lon):
         name = tags.get("name:ar") or tags.get("name") or tags.get("name:en")
         if not name:
             continue
-        if any(w in name.lower() for w in EXCLUDE):
+        if kind != "fire_station" and any(w in name.lower() for w in EXCLUDE):
             continue
         d = _km(lat, lon, elat, elon)
         if best is None or d < best["distance_km"]:
@@ -92,7 +93,7 @@ def _nominatim(lat, lon, kind):
         elements = [{"lat": float(i["lat"]), "lon": float(i["lon"]),
                      "tags": {"name": i.get("name") or i["display_name"].split(",")[0]}}
                     for i in r.json() if i.get("lat") and i.get("lon")]
-        best = _pick(elements, lat, lon)
+        best = _pick(elements, lat, lon, kind)
         if best:
             return best
     return None
@@ -110,7 +111,7 @@ def nearest(lat, lon, kind):
     result = None
     try:
         for radius in RADII:
-            result = _pick(_fetch(lat, lon, kind, radius), lat, lon)
+            result = _pick(_fetch(lat, lon, kind, radius), lat, lon, kind)
             if result:
                 break
     except Exception:
@@ -126,7 +127,8 @@ def nearest(lat, lon, kind):
 
 
 def nearby(lat, lon):
-    return {"hospital": nearest(lat, lon, "hospital"), "police": nearest(lat, lon, "police")}
+    return {"hospital": nearest(lat, lon, "hospital"), "police": nearest(lat, lon, "police"),
+            "fire_station": nearest(lat, lon, "fire_station")}
 
 # وحدات أمنية متخصصة لا تُعدّ أقرب مركز شرطة
 EXCLUDE = tuple(EXCLUDE) + ("تهريب", "مخدرات", "حدود", "جمارك", "سجن", "إصلاح", "اصلاح",
