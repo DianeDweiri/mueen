@@ -115,6 +115,10 @@ def classify_case(r):
         kw = finder(text) if finder else None
         if kw and (kw != pred["type"] or pred["unsure"]):
             pred["type"], pred["unsure"], source = kw, False, "keywords"
+    from extra_rules import extra_rules as _extra_rules
+    hit = _extra_rules(text)
+    if hit and (source != "reporter category" or hit in ("انهيار", "غرق", "خطر مسلح")):
+        pred["type"], pred["unsure"], source = hit, False, "keywords"
     if murder_reported(r):
         pred["type"], pred["unsure"], source = "جريمة قتل", False, "keywords"
     elif harassment_reported(r) and pred["type"] in ("أخرى", "تهديد"):

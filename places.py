@@ -127,3 +127,7 @@ def nearest(lat, lon, kind):
 
 def nearby(lat, lon):
     return {"hospital": nearest(lat, lon, "hospital"), "police": nearest(lat, lon, "police")}
+
+# وحدات أمنية متخصصة لا تُعدّ أقرب مركز شرطة
+EXCLUDE = tuple(EXCLUDE) + ("تهريب", "مخدرات", "حدود", "جمارك", "سجن", "إصلاح", "اصلاح",
+                            "smuggl", "narcotic", "border", "customs", "prison")
