@@ -104,6 +104,10 @@ def harassment_reported(r):
 
 def classify_case(r):
     text = r["text"] or r["category"] or ""
+    if not text.strip():
+        pred = classifier.predict("")
+        pred.update({"type": "بلاغ صامت", "unsure": False, "suicide_flag": False})
+        return pred, "silent report"
     pred = classifier.predict(text)
     source = "model"
     category = r["category"]

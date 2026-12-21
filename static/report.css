@@ -153,3 +153,46 @@ input[type=text],textarea{width:100%;background:var(--bg);border:2px solid var(-
 .tool svg{display:block}
 #voice-btn,#theme-btn{padding:0;width:44px}
 #voice-btn svg{width:22px;height:22px;margin:0}
+
+/* ===== v8 polish (citizen page) ===== */
+.wrap{max-width:720px;padding:1.4rem 1rem 8rem}
+.bar .inner{max-width:720px}
+h1{font-size:2rem;font-weight:700}
+h2{font-size:1.1rem;font-weight:700}
+.lead{font-size:1.05rem;max-width:46ch}
+.group{margin:1.8rem 0}
+
+/* category grid: 2 cols on phone, 5 on wider screens (10 items = 5x2) */
+.chips{gap:.8rem}
+@media (min-width:520px){.chips{grid-template-columns:repeat(5,1fr)}}
+.opt{min-height:96px;border-radius:18px;transition:border-color .15s,background .15s,transform .15s}
+.opt:hover{border-color:var(--primary);transform:translateY(-2px)}
+.opt .lab{font-size:.95rem}
+.opt.on{border-width:2px;box-shadow:0 0 0 2px var(--primary)}
+.yn .opt:hover{transform:none}
+
+/* cards */
+.card{border-radius:18px;padding:1.1rem 1.2rem;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.loc-state{font-size:1.05rem}
+.loc-address{line-height:1.75}
+#loc-meta{font-size:.85rem}
+.row .btn.ghost{min-height:44px;font-size:.95rem}
+.btn{transition:background .15s,border-color .15s,box-shadow .15s}
+
+/* send bar */
+.bar{background:var(--bg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);box-shadow:0 -10px 24px rgba(0,0,0,.14)}
+.btn.big{min-height:64px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.btn.big:disabled{box-shadow:none}
+
+/* text inputs */
+textarea{resize:vertical;min-height:84px;line-height:1.6}
+input[type=text],textarea{border-radius:14px}
+
+/* status page */
+.stage{border-radius:16px;font-size:1.05rem}
+.steps{gap:.5rem}
+.steps li{padding:.6rem .9rem;border-radius:14px}
+.chat{padding:1rem;border-radius:18px;gap:.8rem}
+.bubble{border-radius:18px;font-size:1rem}
+.qcard{border-radius:18px}
+.assess{border-radius:16px}
