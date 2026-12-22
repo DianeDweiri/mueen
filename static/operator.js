@@ -141,13 +141,19 @@ function renderStats(cases) {
   lastPending = p;
 }
 
+let pressing = false;
+const releasePress = () => { setTimeout(() => { pressing = false; }, 250); };
+document.addEventListener("pointerdown", () => { pressing = true; }, true);
+document.addEventListener("pointerup", releasePress, true);
+document.addEventListener("pointercancel", releasePress, true);
+
 async function load() {
   try {
     const all = sortCases(await api("/operator/cases"));
     const cases = all.filter(visible);
     const sig = cases.map((c) => [c.id, c.severity, c.approval, c.update_approval, c.status, c.silent, c.summary].join("~")).join("|")
       + "|" + openId + "|" + filterMode + "|" + searchId;
-    if (sig !== listSig) {
+    if (sig !== listSig && !pressing) {
       listSig = sig;
       const focusId = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.id;
       list.replaceChildren(...cases.map(card));
@@ -165,7 +171,7 @@ async function load() {
 // re-render the open case only when something changed and the operator is not typing
 async function refreshOpen() {
   const t = document.activeElement && document.activeElement.tagName;
-  if (t === "TEXTAREA") return;
+  if (t === "TEXTAREA" || pressing) return;
   try {
     const c = await api("/operator/cases/" + openId);
     if (detailSig(c) !== lastSig) paintDetail(c);

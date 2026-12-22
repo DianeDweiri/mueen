@@ -103,7 +103,27 @@ async function tick() {
     let id = fixedId;
     if (!id) {
       const cases = await api("/operator/cases");
-      if (!cases.length) { state.textContent = "بانتظار بلاغ…"; return; }
+      if (!cases.length) {
+        state.textContent = "بانتظار بلاغ…";
+        const mainEl = document.getElementById("main");
+        const head = document.getElementById("live-head");
+        if (mainEl) mainEl.classList.add("is-empty");
+        if (head && !head.dataset.empty) {
+          head.dataset.empty = "1";
+          const p = document.createElement("p");
+          p.textContent = "لا يوجد بلاغ نشط الآن. أرسل بلاغاً من صفحة المبلّغ ثم ارجع إلى هنا لترى قرارات الوكيل لحظة بلحظة. ";
+          const a = document.createElement("a");
+          a.href = "/";
+          a.textContent = "فتح صفحة المبلّغ";
+          p.append(a);
+          head.replaceChildren(p);
+        }
+        return;
+      }
+      const mainOk = document.getElementById("main");
+      if (mainOk) mainOk.classList.remove("is-empty");
+      const headOk = document.getElementById("live-head");
+      if (headOk) delete headOk.dataset.empty;
       id = cases.reduce((a, b) => (b.id > a.id ? b : a)).id;
     }
     paint(await api("/operator/cases/" + id));

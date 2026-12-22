@@ -178,3 +178,6 @@ fieldset.agencies legend{font-weight:700;padding:0;margin-bottom:.3rem}
 .finder input{width:100%;min-height:44px;padding:.5rem .8rem;border-radius:12px}
 .filters{display:flex;gap:.4rem;flex-wrap:wrap}
 .filters .btn[aria-pressed="true"]{border-width:3px;font-weight:700}
+/* v9: hide empty boxes on the live page */
+#live-head:empty,#live-nearby:empty{display:none}
+main.live.is-empty .live-cols{display:none}
