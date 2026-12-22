@@ -196,3 +196,28 @@ input[type=text],textarea{border-radius:14px}
 .bubble{border-radius:18px;font-size:1rem}
 .qcard{border-radius:18px}
 .assess{border-radius:16px}
+
+/* ===== v9 (closer to the new mockup, CSS only) ===== */
+@media (max-width:639px){
+  .chips{grid-template-columns:repeat(2,1fr)}
+  .chips .opt{flex-direction:row;justify-content:flex-start;gap:.7rem;min-height:64px;padding:.5rem .9rem;text-align:start;border-radius:16px}
+  .chips .opt .cat{width:28px;height:28px}
+}
+.steps{counter-reset:s}
+.steps li{counter-increment:s}
+.steps li:not(.done):not(.cur)::after{content:counter(s);margin-inline-start:auto;display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--border);border-radius:50%;font-size:.8rem}
+.chat::before{content:"محادثة مباشرة";display:block;font-size:.85rem;font-weight:700;color:var(--muted);padding-bottom:.5rem;margin-bottom:.1rem;border-bottom:1px solid var(--border)}
+#msg-send{flex:1;min-height:52px}
+
+/* ===== v10: category icon colours (decorative; labels carry the meaning) ===== */
+.chips .opt:nth-child(1) .cat{color:#D9480F}
+.chips .opt:nth-child(2) .cat{color:#D6293E}
+.chips .opt:nth-child(3) .cat{color:#B7791F}
+.chips .opt:nth-child(4) .cat{color:#D63384}
+.chips .opt:nth-child(5) .cat{color:#8B5CF6}
+.chips .opt:nth-child(6) .cat{color:#2F6FED}
+.chips .opt:nth-child(7) .cat{color:#0F8B8D}
+.chips .opt:nth-child(8) .cat{color:#3B82C4}
+.chips .opt:nth-child(9) .cat{color:#1E9E5A}
+.chips .opt:nth-child(10) .cat{color:var(--muted)}
+.chips .opt.on .cat{color:var(--primary)}
