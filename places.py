@@ -35,20 +35,37 @@ def _km(lat1, lon1, lat2, lon2):
     return 6371 * 2 * math.asin(math.sqrt(a))
 
 
+def _one_overpass(url, query):
+    r = requests.post(url, data={"data": query}, timeout=8, headers=HEADERS)
+    r.raise_for_status()
+    j = r.json()
+    remark = (j.get("remark") or "").lower()
+    if "runtime error" in remark or "timed out" in remark:
+        raise RuntimeError("overpass remark: " + remark[:60])
+    return j.get("elements", [])
+
+
 def _fetch(lat, lon, kind, radius):
-    """Returns a list of elements. Raises RuntimeError if every Overpass server failed."""
+    """Returns a list of elements. Asks all Overpass servers at once and takes the first good
+    answer. Raises RuntimeError if every server failed."""
     global last_error
-    query = (f"[out:json][timeout:10];nwr{KINDS[kind]}"
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    query = (f"[out:json][timeout:7];nwr{KINDS[kind]}"
              f"(around:{radius},{lat},{lon});out center tags 40;")
     errors = []
-    for url in SERVERS:
-        try:
-            r = requests.post(url, data={"data": query}, timeout=12, headers=HEADERS)
-            r.raise_for_status()
-            return r.json().get("elements", [])
-        except Exception as e:
-            errors.append(url.split("/")[2] + ": " + type(e).__name__ + " " + str(e)[:80])
-    last_error = " | ".join(errors)
+    pool = ThreadPoolExecutor(max_workers=max(1, len(SERVERS)))
+    futures = {pool.submit(_one_overpass, url, query): url for url in SERVERS}
+    try:
+        for fut in as_completed(futures, timeout=9):
+            try:
+                return fut.result()
+            except Exception as e:
+                errors.append(futures[fut].split("/")[2] + ": " + type(e).__name__ + " " + str(e)[:80])
+    except Exception as e:
+        errors.append("overall: " + type(e).__name__)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    last_error = " | ".join(errors) or "no answer"
     raise RuntimeError(last_error)
 
 EXCLUDE = ("الدفاع المدني", "civil defense", "civil defence", "مركز صحي",
@@ -133,3 +150,7 @@ def nearby(lat, lon):
 # وحدات أمنية متخصصة لا تُعدّ أقرب مركز شرطة
 EXCLUDE = tuple(EXCLUDE) + ("تهريب", "مخدرات", "حدود", "جمارك", "سجن", "إصلاح", "اصلاح",
                             "smuggl", "narcotic", "border", "customs", "prison")
+
+EXCLUDE = tuple(EXCLUDE) + ("pharmacy", "صيدلية", "صيدليه")
+
+EXCLUDE = tuple(EXCLUDE) + ("مخابرات", "intelligence", "mukhabarat", "tourism", "tourist", "سياح")
