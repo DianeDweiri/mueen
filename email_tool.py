@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from database import get_connection, log_step
 from approval import is_approved, mark_used
 import support
+import email_render
 
 load_dotenv()
 
@@ -18,15 +19,16 @@ AGENCY_ENV = {
 }
 
 
-def _send_email(to, subject, body):
+def _send_email(to, subject, body, html=None):
     resp = requests.post(
         BREVO_URL,
         headers={"api-key": os.getenv("BREVO_API_KEY", ""), "accept": "application/json"},
         json={
-            "sender": {"name": "Mueen Demo", "email": os.getenv("MAIL_FROM")},
+            "sender": {"name": "معين (تجريبي)", "email": os.getenv("MAIL_FROM")},
             "to": [{"email": to}],
             "subject": subject,
             "textContent": body,
+            **({"htmlContent": html} if html else {}),
         },
         timeout=15,
     )
@@ -79,7 +81,11 @@ def notify_agency(report_id):
     names = []
     try:
         for agency, to in targets:
-            _send_email(to, f"[تجريبي] بلاغ معين رقم {report_id} - {agency}", body)
+            try:
+                subject, html_body, text_body = email_render.render(r, agency)
+            except Exception:
+                subject, html_body, text_body = (f"[تجريبي] بلاغ معين رقم {report_id} - {agency}", None, body)
+            _send_email(to, subject, text_body, html_body)
             names.append(agency)
     except Exception as e:
         if not names:
@@ -132,7 +138,11 @@ def notify_update(report_id):
     )
     try:
         for agency, to in targets:
-            _send_email(to, f"[تجريبي] تحديث بلاغ معين رقم {report_id} - {agency}", body)
+            try:
+                subject, html_body, text_body = email_render.render(r, agency, update=True)
+            except Exception:
+                subject, html_body, text_body = (f"[تجريبي] تحديث بلاغ معين رقم {report_id} - {agency}", None, body)
+            _send_email(to, subject, text_body, html_body)
     except Exception as e:
         log_step(report_id, "send update alert", "notify_update",
                  {"sent": False}, f"email failed: {type(e).__name__} {str(e)[:100]}")
