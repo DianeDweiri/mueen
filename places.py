@@ -156,3 +156,5 @@ EXCLUDE = tuple(EXCLUDE) + ("pharmacy", "صيدلية", "صيدليه")
 EXCLUDE = tuple(EXCLUDE) + ("مخابرات", "intelligence", "mukhabarat", "tourism", "tourist", "سياح")
 
 EXCLUDE = tuple(EXCLUDE) + ("academy", "أكاديمية", "اكاديمية", "akademi")
+
+EXCLUDE = tuple(EXCLUDE) + ("academy", "أكاديمية", "اكاديمية", "akademi")
