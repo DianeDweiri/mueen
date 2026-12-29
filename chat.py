@@ -93,21 +93,39 @@ CHAT_MODELS = [
 
 
 def _llm(messages):
+    """Chat reply. Uses the same providers/cooldowns as agent.llm_call:
+    LLM2 first when LLM2_FIRST=1, otherwise Groq (llama first) then LLM2."""
+    import os
+    first = os.getenv("LLM2_FIRST") == "1"
+    cands = sorted(
+        agent._candidates(),
+        key=lambda c: ((c[0] != "llm2") if first else (c[0] == "llm2"), "llama" not in c[2]),
+    )
     last = None
-    for model, extra in CHAT_MODELS:
-        for attempt in range(2):
-            try:
-                resp = agent.client.chat.completions.create(
-                    model=model, messages=messages,
-                    max_completion_tokens=900, **extra,
-                )
-                return resp.choices[0].message.content or ""
-            except RateLimitError as e:
-                last = e
-                time.sleep(1.5)
-            except Exception as e:
-                last = e
-                break
+    for label, cl, model in cands:
+        key = f"{label}:{model}"
+        if agent._COOLDOWN.get(key, 0) > time.time():
+            continue
+        kwargs = {"model": model, "messages": messages}
+        if label == "llm2":
+            kwargs["max_tokens"] = 900
+        else:
+            kwargs["max_completion_tokens"] = 900
+        if "gpt-oss" in model:
+            kwargs["reasoning_effort"] = "low"
+        started = time.time()
+        try:
+            resp = cl.chat.completions.create(**kwargs)
+            print(f"[chat] ok in {time.time() - started:.1f}s ({key})")
+            return resp.choices[0].message.content or ""
+        except RateLimitError as e:
+            last = e
+            agent._COOLDOWN[key] = time.time() + agent._cooldown_for(e)
+            print(f"[chat] rate limit on {key}")
+        except Exception as e:
+            last = e
+            agent._COOLDOWN[key] = time.time() + 5
+            print(f"[chat] {type(e).__name__} on {key}: {str(e)[:120]}")
     raise RuntimeError("LLM unavailable: " + type(last).__name__)
 
 

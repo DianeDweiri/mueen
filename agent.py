@@ -104,7 +104,7 @@ def harassment_reported(r):
 
 def classify_case(r):
     text = r["text"] or r["category"] or ""
-    if not text.strip():
+    if not (r["text"] or "").strip() and (r["category"] or "").strip() in ("", "أخرى"):
         pred = classifier.predict("")
         pred.update({"type": "بلاغ صامت", "unsure": False, "suicide_flag": False})
         return pred, "silent report"
@@ -123,6 +123,12 @@ def classify_case(r):
     hit = _extra_rules(text)
     if hit and (source != "reporter category" or hit in ("انهيار", "غرق", "خطر مسلح")):
         pred["type"], pred["unsure"], source = hit, False, "keywords"
+    if source == "model":
+        import evidence
+        verdict = evidence.judge(text, pred)
+        if verdict:
+            pred["type"], pred["suicide_flag"], source = verdict
+            pred["unsure"] = pred["type"] == "غير واضح"
     if murder_reported(r):
         pred["type"], pred["unsure"], source = "جريمة قتل", False, "keywords"
     elif harassment_reported(r) and pred["type"] in ("أخرى", "تهديد"):
@@ -504,24 +510,87 @@ SYSTEM += (
 )
 
 
+import os as _os
+
+FALLBACK_MODELS = [m.strip() for m in _os.getenv(
+    "LLM_FALLBACKS", "openai/gpt-oss-20b,llama-3.3-70b-versatile").split(",") if m.strip()]
+
+
+def _llm_try(model, messages):
+    kwargs = dict(model=model, messages=messages, tools=TOOLS, tool_choice="auto")
+    if "gpt-oss" in model:
+        kwargs["reasoning_effort"] = "low"
+    return client.chat.completions.create(**kwargs)
+
+
+import os as _os
+
+_COOLDOWN = {}
+_client2 = None
+
+
+def _cooldown_for(err):
+    msg = str(err).lower()
+    if "per day" in msg or "tpd" in msg or "rpd" in msg:
+        return 900
+    return 20
+
+
+def _second_client():
+    global _client2
+    key = _os.getenv("LLM2_API_KEY", "")
+    if not key:
+        return None
+    if _client2 is None:
+        from openai import OpenAI as _OpenAI
+        _client2 = _OpenAI(api_key=key, base_url=_os.getenv("LLM2_BASE_URL", "https://api.openai.com/v1"))
+    return _client2
+
+
+def _candidates():
+    groq = [("groq", client, m) for m in [MODEL] + [x for x in FALLBACK_MODELS if x != MODEL]]
+    c2 = _second_client()
+    if not c2:
+        return groq
+    second = [("llm2", c2, _os.getenv("LLM2_MODEL", ""))]
+    return second + groq if _os.getenv("LLM2_FIRST") == "1" else groq + second
+
+
 def llm_call(messages):
-    for attempt in range(4):
-        started = time.time()
-        try:
-            resp = client.chat.completions.create(
-                model=MODEL,
-                messages=messages,
-                tools=TOOLS,
-                tool_choice="auto",
-                reasoning_effort="low",
-            )
-            print(f"[llm] ok in {time.time() - started:.1f}s")
-            return resp
-        except RateLimitError:
-            wait = 8 * (attempt + 1)
-            print(f"[llm] rate limit, waiting {wait}s")
-            time.sleep(wait)
-    raise RuntimeError("LLM rate limit: gave up after 4 tries")
+    """Tries each model/provider in turn. A model that is rate limited is skipped for a while
+    (longer when the daily quota is gone), so we do not waste time on it again."""
+    last_err = None
+    for attempt in range(3):
+        tried = limited = False
+        for label, cl, model in _candidates():
+            if not model:
+                continue
+            key = f"{label}:{model}"
+            if _COOLDOWN.get(key, 0) > time.time():
+                continue
+            tried = True
+            started = time.time()
+            try:
+                kwargs = dict(model=model, messages=messages, tools=TOOLS, tool_choice="auto")
+                if "gpt-oss" in model:
+                    kwargs["reasoning_effort"] = "low"
+                resp = cl.chat.completions.create(**kwargs)
+                usage = getattr(resp, "usage", None)
+                print(f"[llm] ok in {time.time() - started:.1f}s ({key}) tokens={getattr(usage, 'total_tokens', '?')}")
+                return resp
+            except RateLimitError as e:
+                limited = True
+                last_err = e
+                _COOLDOWN[key] = time.time() + _cooldown_for(e)
+                print(f"[llm] rate limit on {key}: {str(e)[:200]}")
+            except Exception as e:
+                last_err = e
+                _COOLDOWN[key] = time.time() + 5
+                print(f"[llm] {type(e).__name__} on {key}: {str(e)[:160]}")
+        if tried and not limited and last_err is not None:
+            raise last_err
+        time.sleep(2 * (attempt + 1))
+    raise RuntimeError("LLM unavailable: every model is rate limited or failing")
 
 
 def facts_now(report_id):
