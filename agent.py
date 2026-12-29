@@ -15,7 +15,7 @@ import support
 import tools
 
 load_dotenv()
-client = Groq()
+client = Groq(timeout=20.0, max_retries=0)
 MODEL = "openai/gpt-oss-120b"
 MAX_STEPS = 10
 SEVERITY_ORDER = getattr(rules, "SEVERITY_ORDER", ["منخفضة", "متوسطة", "عالية", "حرجة"])
@@ -543,7 +543,7 @@ def _second_client():
         return None
     if _client2 is None:
         from openai import OpenAI as _OpenAI
-        _client2 = _OpenAI(api_key=key, base_url=_os.getenv("LLM2_BASE_URL", "https://api.openai.com/v1"))
+        _client2 = _OpenAI(api_key=key, base_url=_os.getenv("LLM2_BASE_URL", "https://api.openai.com/v1"), timeout=20.0, max_retries=0)
     return _client2
 
 
