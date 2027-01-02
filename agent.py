@@ -847,3 +847,24 @@ def fallback_to_operator(report_id):
                  "agent unavailable: the case was passed to the operator for manual review")
     except Exception as e:
         log_step(report_id, "fallback error", "none", {}, f"{type(e).__name__}: {str(e)[:200]}")
+
+
+_CRISIS_NOTICE = {
+    "شظايا صواريخ": "crisis_notice_debris",
+    "إثارة الذعر والفتنة": "crisis_notice_panic",
+}
+_orig_classify_tool = TOOL_FUNCS["incident_classify"]
+
+
+def _classify_with_notice(report_id, *a, **k):
+    res = _orig_classify_tool(report_id, *a, **k)
+    try:
+        kind = _CRISIS_NOTICE.get(get_report(report_id)["incident_type"])
+        if kind:
+            support.send_support(report_id, kind)
+    except Exception as e:
+        print(f"[crisis-notice] skipped: {type(e).__name__}")
+    return res
+
+
+TOOL_FUNCS["incident_classify"] = _classify_with_notice

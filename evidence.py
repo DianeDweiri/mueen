@@ -184,3 +184,37 @@ def judge(text, pred):
         label = _llm_type(text)
         return label, label == "خطر على النفس", "model"
     return None
+
+
+_DEBRIS = _compile([
+    "شظايا", "شظية", "شظيه", "حطام صاروخ", "حطام صواريخ", "بقايا صاروخ", "بقايا صواريخ",
+    "حطام مسيرة", "حطام طائرة مسيرة", "بقايا مسيرة", "جسم مشبوه", "جسم غريب سقط",
+    "missile debris", "rocket debris", "drone debris", "shrapnel", "rocket fragments",
+    "missile fragments", "missile remains",
+])
+
+_PANIC = _compile([
+    "اشاعة", "اشاعات", "شائعة", "شائعات", "شايعة", "نشر اشاعات", "اثارة الذعر", "اثارة الفتنة",
+    "بث الذعر", "نشر الذعر", "بث الرعب", "نشر الرعب", "ينشر الذعر", "ينشر الرعب", "فتنة",
+    "اخبار كاذبة", "اخبار مضللة", "معلومات مضللة", "معلومات كاذبة",
+    "fake news", "spreading panic", "spreading rumors", "spreading rumours", "misinformation",
+])
+
+_LABELS.extend(["شظايا صواريخ", "إثارة الذعر والفتنة"])
+_SYSTEM = _SYSTEM + (
+    " Extra labels: missile, rocket or drone debris or shrapnel that fell or was found, "
+    "or a suspicious fallen object: شظايا صواريخ. Someone spreading rumours, fake news, panic "
+    "or sedition among citizens: إثارة الذعر والفتنة."
+)
+
+_judge_v1 = judge
+
+
+def judge(text, pred):
+    t = _norm(text)
+    if t and not _SELF.search(t) and not _SELF3.search(t) and not _INJECTION.search(t):
+        if _DEBRIS.search(t):
+            return "شظايا صواريخ", False, "keywords"
+        if _PANIC.search(t):
+            return "إثارة الذعر والفتنة", False, "keywords"
+    return _judge_v1(text, pred)
